@@ -29,3 +29,10 @@ C:\Users\PC\Desktop\repos\source\event-ticket\obj\Debug\net8.0\refint\event-tick
 C:\Users\PC\Desktop\repos\source\event-ticket\obj\Debug\net8.0\event-ticket.pdb
 C:\Users\PC\Desktop\repos\source\event-ticket\obj\Debug\net8.0\event-ticket.genruntimeconfig.cache
 C:\Users\PC\Desktop\repos\source\event-ticket\obj\Debug\net8.0\ref\event-ticket.dll
+C:\Users\PC\Desktop\repos\source\event-ticket\bin\Debug\net8.0\Microsoft.OpenApi.dll
+C:\Users\PC\Desktop\repos\source\event-ticket\bin\Debug\net8.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\Users\PC\Desktop\repos\source\event-ticket\bin\Debug\net8.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\Users\PC\Desktop\repos\source\event-ticket\bin\Debug\net8.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\Users\PC\Desktop\repos\source\event-ticket\obj\Debug\net8.0\event-ticket.csproj.AssemblyReference.cache
+C:\Users\PC\Desktop\repos\source\event-ticket\obj\Debug\net8.0\event-ticket.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\PC\Desktop\repos\source\event-ticket\obj\Debug\net8.0\event-ti.84D60035.Up2Date
