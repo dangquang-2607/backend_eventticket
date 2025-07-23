@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("event-ticket")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+345d3374d4daee3372d39714f6930b65dbe40866")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+374b695d743e1d751506e7e71c4780b34e973f64")]
 [assembly: System.Reflection.AssemblyProductAttribute("event-ticket")]
 [assembly: System.Reflection.AssemblyTitleAttribute("event-ticket")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -9,6 +9,10 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+// Config Database
+string connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var helper = new DatabaseHelper(connectionString);
+await helper.ExecuteSqlFileAsync(Path.Combine(AppContext.BaseDirectory, "Scripts", "create_tables.sql"));
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
