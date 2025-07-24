@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace event_management.Models.Entities
+namespace event_ticket.Models.Entities
 {
     public class Event
     {
