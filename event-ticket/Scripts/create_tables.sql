@@ -1,5 +1,4 @@
-
-IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'UserAccounts')
+﻿IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'UserAccounts')
 BEGIN
     CREATE TABLE UserAccounts (
         Id INT IDENTITY(1,1) PRIMARY KEY,
@@ -7,6 +6,7 @@ BEGIN
         PasswordHash NVARCHAR(255) NOT NULL,
         Salt NVARCHAR(255) NOT NULL,
         Role NVARCHAR(50) NOT NULL DEFAULT 'user',
+        Email NVARCHAR(255) NOT NULL,
         CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
     );
 END
@@ -14,15 +14,32 @@ END
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Events')
 BEGIN
     CREATE TABLE Events (
-        Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+        Id INT IDENTITY(1,1) PRIMARY KEY,
         Title NVARCHAR(200) NOT NULL,
         Description NVARCHAR(MAX),
         Location NVARCHAR(255),
         StartTime DATETIME NOT NULL,
         EndTime DATETIME NOT NULL,
         CreatedBy INT NOT NULL,
-        QRCode NVARCHAR(500),
         CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
         CONSTRAINT FK_Events_Users FOREIGN KEY (CreatedBy) REFERENCES UserAccounts(Id)
+    );
+END
+
+-- Tự động thêm tài khoản admin nếu chưa tồn tại
+IF NOT EXISTS (SELECT 1 FROM UserAccounts WHERE UserName = 'admin')
+BEGIN
+
+    DECLARE @AdminSalt NVARCHAR(255) = '82ed713d-8ee9-468f-a0bf-a310740d27df'; 
+    DECLARE @AdminPasswordHash NVARCHAR(255);
+    SET @AdminPasswordHash = 'odVePL6CcfT5fAzro6wirKopg4tAsB0q1KdhtqWI5Mk='; 
+
+    INSERT INTO UserAccounts (UserName, PasswordHash, Salt, Role, Email)
+    VALUES (
+        'admin',
+        @AdminPasswordHash,
+        @AdminSalt,
+        'Organizer', 
+        'lethanhtien.official@gmail.com'
     );
 END

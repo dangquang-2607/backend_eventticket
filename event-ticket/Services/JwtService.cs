@@ -38,9 +38,9 @@ namespace event_ticket.Services
             {
                 new Claim(ClaimTypes.NameIdentifier, userAccount.Id.ToString()),
                 new Claim(ClaimTypes.Name, userAccount.UserName),
-                new Claim(ClaimTypes.Role, userAccount.Role ?? "user")
-    };
-
+                new Claim(ClaimTypes.Role, userAccount.Role),
+                new Claim(ClaimTypes.Email, userAccount.Email)
+            };
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
@@ -60,7 +60,9 @@ namespace event_ticket.Services
             {
                 AccessToken = accessToken,
                 UserName = userAccount.UserName,
-                ExpiresIn = tokenValidityMins * 60
+                ExpiresIn = tokenValidityMins * 60,
+                Role = userAccount.Role,
+                Email = userAccount.Email
             };
         }
     }

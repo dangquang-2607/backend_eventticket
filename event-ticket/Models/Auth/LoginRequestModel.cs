@@ -1,8 +1,13 @@
-﻿namespace event_ticket.Models.Auth
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace event_ticket.Models.Auth
 {
     public class LoginRequestModel
     {
-        public string? UserName { get; set; }
-		public string? Password { get; set; }
+        [Required(ErrorMessage = "Tên người dùng là bắt buộc.")]
+        public string UserName { get; set; } = default!;
+
+        [Required(ErrorMessage = "Mật khẩu là bắt buộc.")]
+        public string Password { get; set; } = default!;
     }
 }
