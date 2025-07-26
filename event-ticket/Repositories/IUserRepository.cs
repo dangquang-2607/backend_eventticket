@@ -1,5 +1,6 @@
 ﻿
 
+
 using event_ticket.Models.Entities;
 
 namespace event_ticket.Repositories
@@ -7,8 +8,8 @@ namespace event_ticket.Repositories
     public interface IUserRepository
     {
         Task<UserAccount?> GetUserByUserNameAsync(string userName);
+        Task<UserAccount?> GetUserByIdAsync(int id); 
+        Task<int> RegisterUserAsync(string userName, string password, string email);
         Task<UserAccount?> LoginAsync(string userName, string password);
-        Task<int> RegisterUserAsync(string username, string password);
-
     }
 }

@@ -11,7 +11,8 @@ namespace event_ticket.Repositories
 
         public UserRepository(IConfiguration configuration)
         {
-            _connectionString = configuration.GetConnectionString("DefaultConnection");
+            _connectionString = configuration.GetConnectionString("DefaultConnection")
+                                ?? throw new ArgumentNullException("DefaultConnection string is not configured.");
         }
 
         private IDbConnection CreateConnection() => new SqlConnection(_connectionString);
@@ -20,32 +21,30 @@ namespace event_ticket.Repositories
         {
             using var connection = CreateConnection();
             var sql = @"
-                SELECT Id, UserName, PasswordHash, Salt
+                SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt
                 FROM UserAccounts
                 WHERE UserName = @UserName";
             return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { UserName = userName });
         }
 
-        public async Task<UserAccount?> LoginAsync(string userName, string password)
-        {
-            var userAccount = await GetUserByUserNameAsync(userName);
-            if (userAccount == null) return null;
-
-            // Gọi trực tiếp ShaPasswordHasher thay vì qua hàm trung gian
-            bool isValid = ShaPasswordHasher.VerifyPassword(password, userAccount.Salt, userAccount.PasswordHash);
-            return isValid ? userAccount : null;
-        }
-
-        public async Task<int> RegisterUserAsync(string userName, string password)
+        public async Task<UserAccount?> GetUserByIdAsync(int id) // Triển khai phương thức này
         {
             using var connection = CreateConnection();
+            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt FROM UserAccounts WHERE Id = @Id";
+            return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { Id = id });
+        }
+
+        public async Task<int> RegisterUserAsync(string userName, string password, string email)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
 
             string salt = Guid.NewGuid().ToString();
             string passwordHash = ShaPasswordHasher.HashPassword(password, salt);
 
             var sql = @"
-                INSERT INTO UserAccounts (UserName, PasswordHash, Salt, Role) 
-                VALUES (@UserName, @PasswordHash, @Salt, @Role);
+                INSERT INTO UserAccounts (UserName, PasswordHash, Salt, Role, Email)
+                VALUES (@UserName, @PasswordHash, @Salt, @Role, @Email);
                 SELECT CAST(SCOPE_IDENTITY() as int);";
 
             var id = await connection.ExecuteScalarAsync<int>(sql, new
@@ -53,10 +52,20 @@ namespace event_ticket.Repositories
                 UserName = userName,
                 PasswordHash = passwordHash,
                 Salt = salt,
-                Role = "user"
+                Role = "user",
+                Email = email
             });
 
             return id;
+        }
+
+        public async Task<UserAccount?> LoginAsync(string userName, string stringPassword)
+        {
+            var userAccount = await GetUserByUserNameAsync(userName);
+            if (userAccount is null) return null;
+
+            bool isValid = ShaPasswordHasher.VerifyPassword(stringPassword, userAccount.Salt, userAccount.PasswordHash);
+            return isValid ? userAccount : null;
         }
     }
 }
