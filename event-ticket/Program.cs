@@ -13,6 +13,7 @@ builder.Services.AddControllersWithViews();
 //Scope buider
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<JwtService>();
+builder.Services.AddScoped<IEventRepository, EventRepository>();
 
 //Swagger builder
 builder.Services.AddEndpointsApiExplorer();
@@ -73,14 +74,13 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+
+app.UseRouting();
+
 // Config Database
 string connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 var helper = new DatabaseHelper(connectionString);
 await helper.ExecuteSqlFileAsync(Path.Combine(AppContext.BaseDirectory, "Scripts", "create_tables.sql"));
-
-//Jwt app
-app.UseAuthentication();
-app.UseAuthorization();
 
 //Swagger app
 if (app.Environment.IsDevelopment())
@@ -93,6 +93,11 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+
+//Jwt app
+app.UseAuthentication();
+app.UseAuthorization();
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
@@ -100,7 +105,6 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseStaticFiles();
 
-app.UseRouting();
 
 app.MapControllerRoute(
     name: "default",
