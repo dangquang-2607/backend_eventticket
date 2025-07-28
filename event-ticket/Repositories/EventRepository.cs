@@ -1,0 +1,88 @@
+﻿using Dapper;
+using event_ticket.Models.Entities;
+using Microsoft.Data.SqlClient;
+using System.Data;
+
+namespace event_ticket.Repositories
+{
+    public class EventRepository : IEventRepository
+    {
+        private readonly string _connectionString;
+
+        public EventRepository(IConfiguration configuration)
+        {
+            _connectionString = configuration.GetConnectionString("DefaultConnection")
+                                ?? throw new ArgumentNullException("DefaultConnection string is not configured.");
+        }
+
+        private IDbConnection Connection => new SqlConnection(_connectionString);
+
+        public async Task<Event?> GetByIdAsync(int id)
+        {
+            const string sql = @"
+            SELECT
+                e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt,
+                u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
+            FROM Events AS e
+            INNER JOIN UserAccounts AS u ON e.CreatedBy = u.Id
+            WHERE e.Id = @Id";
+
+            using var conn = Connection;
+            var result = await conn.QueryAsync<Event, UserAccount, Event>(
+                sql,
+                (ev, user) => {
+                    ev.Creator = user;
+                    return ev;
+                },
+                new { Id = id },
+                splitOn: "Id"
+            );
+            return result.FirstOrDefault();
+        }
+
+        public async Task<IEnumerable<Event>> GetAllAsync()
+        {
+            const string sql = @"
+            SELECT
+                e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt,
+                u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
+            FROM Events AS e
+            INNER JOIN UserAccounts AS u ON e.CreatedBy = u.Id";
+
+            using var conn = Connection;
+            var result = await conn.QueryAsync<Event, UserAccount, Event>(
+                sql,
+                (ev, user) => {
+                    ev.Creator = user;
+                    return ev;
+                },
+                splitOn: "Id"
+            );
+            return result;
+        }
+
+        public async Task<IEnumerable<Event>> GetByUserAsync(int userId)
+        {
+            const string sql = @"
+            SELECT
+                e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt,
+                u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
+            FROM Events AS e
+            INNER JOIN UserAccounts AS u ON e.CreatedBy = u.Id
+            WHERE e.CreatedBy = @UserId";
+
+            using var conn = Connection;
+            var result = await conn.QueryAsync<Event, UserAccount, Event>(
+                sql,
+                (ev, user) => {
+                    ev.Creator = user;
+                    return ev;
+                },
+                new { UserId = userId },
+                splitOn: "Id"
+            );
+            return result;
+        }
+    }
+
+}
