@@ -1,4 +1,4 @@
-﻿using event_management.Models.DTOs;
+﻿using event_ticket.Models.DTOs;
 using event_ticket.Models.Entities;
 using event_ticket.Repositories;
 using Microsoft.AspNetCore.Authorization;
