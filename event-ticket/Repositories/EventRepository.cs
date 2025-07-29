@@ -83,6 +83,27 @@ namespace event_ticket.Repositories
             );
             return result;
         }
+        public async Task<int> CreateAsync(Event @event)
+        {
+            const string sql = @"
+                INSERT INTO Events (Title, Description, Location, StartTime, EndTime, CreatedBy, CreatedAt)
+                VALUES (@Title, @Description, @Location, @StartTime, @EndTime, @CreatedBy, @CreatedAt);
+                SELECT CAST(SCOPE_IDENTITY() as int);";
+
+            using var conn = Connection;
+            var newId = await conn.ExecuteScalarAsync<int>(sql, new
+            {
+                @event.Title,
+                @event.Description,
+                @event.Location,
+                @event.StartTime,
+                @event.EndTime,
+                @event.CreatedBy,
+                CreatedAt = @event.CreatedAt == default ? DateTime.UtcNow : @event.CreatedAt
+            });
+
+            return newId;
+        }
     }
 
 }
