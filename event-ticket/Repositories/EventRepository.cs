@@ -104,6 +104,20 @@ namespace event_ticket.Repositories
 
             return newId;
         }
+        public async Task<bool> UpdateAsync(Event @event)
+        {
+            const string sql = @"
+                UPDATE Events SET
+                    Title = @Title,
+                    Description = @Description,
+                    Location = @Location,
+                    StartTime = @StartTime,
+                    EndTime = @EndTime
+                WHERE Id = @Id";
+            using var conn = Connection;
+            var rows = await conn.ExecuteAsync(sql, @event);
+            return rows > 0;
+        }
     }
 
 }

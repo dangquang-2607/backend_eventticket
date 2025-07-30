@@ -79,6 +79,48 @@ namespace event_ticket.Controllers
                 }
             );
         }
+        [Authorize(Roles = "Organizer")]
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateEventDto updateEventDto)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            if (updateEventDto.EndTime <= updateEventDto.StartTime)
+            {
+                ModelState.AddModelError("EndTime", "Thời gian kết thúc phải sau thời gian bắt đầu.");
+                return BadRequest(ModelState);
+            }
+
+            var existingEvent = await _eventRepository.GetByIdAsync(id);
+            if (existingEvent is null)
+            {
+                return NotFound($"Không tìm thấy sự kiện với ID: {id}.");
+            }
+
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim is null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
+
+            if (existingEvent.CreatedBy != userId)
+            {
+                return Forbid("Bạn không được phép cập nhật sự kiện này vì bạn không phải là người tạo.");
+            }
+
+            existingEvent.Title = updateEventDto.Title;
+            existingEvent.Description = updateEventDto.Description;
+            existingEvent.Location = updateEventDto.Location;
+            existingEvent.StartTime = updateEventDto.StartTime;
+            existingEvent.EndTime = updateEventDto.EndTime;
+
+            var success = await _eventRepository.UpdateAsync(existingEvent);
+
+            return success ? NoContent() : StatusCode(StatusCodes.Status500InternalServerError, "Đã xảy ra lỗi khi cập nhật sự kiện.");
+        }
 
     }
 }
