@@ -8,5 +8,6 @@ namespace event_ticket.Repositories
         Task<IEnumerable<Event>> GetAllAsync();
         Task<IEnumerable<Event>> GetByUserAsync(int userId);
         Task<int> CreateAsync(Event @event);
+        Task<bool> UpdateAsync(Event @event);
     }
 }
