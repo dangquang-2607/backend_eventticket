@@ -118,6 +118,13 @@ namespace event_ticket.Repositories
             var rows = await conn.ExecuteAsync(sql, @event);
             return rows > 0;
         }
+        public async Task<bool> DeleteAsync(int id)
+        {
+            const string sql = "DELETE FROM Events WHERE Id = @Id";
+            using var conn = Connection;
+            var rows = await conn.ExecuteAsync(sql, new { Id = id });
+            return rows > 0;
+        }
     }
 
 }
