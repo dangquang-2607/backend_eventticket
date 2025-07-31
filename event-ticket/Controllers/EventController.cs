@@ -121,6 +121,31 @@ namespace event_ticket.Controllers
 
             return success ? NoContent() : StatusCode(StatusCodes.Status500InternalServerError, "Đã xảy ra lỗi khi cập nhật sự kiện.");
         }
+        [Authorize(Roles = "Organizer")]
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var existingEvent = await _eventRepository.GetByIdAsync(id);
+            if (existingEvent is null)
+            {
+                return NotFound($"Không tìm thấy sự kiện với ID: {id}.");
+            }
+
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim is null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
+
+            if (existingEvent.CreatedBy != userId)
+            {
+                return Forbid("Bạn không được phép xóa sự kiện này vì bạn không phải là người tạo.");
+            }
+
+            var success = await _eventRepository.DeleteAsync(id);
+            return success ? NoContent() : StatusCode(StatusCodes.Status500InternalServerError, "Đã xảy ra lỗi khi xóa sự kiện.");
+        }
+
 
     }
 }
