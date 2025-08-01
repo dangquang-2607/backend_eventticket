@@ -25,6 +25,19 @@ BEGIN
         CONSTRAINT FK_Events_Users FOREIGN KEY (CreatedBy) REFERENCES UserAccounts(Id)
     );
 END
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'EventRegistrations')
+BEGIN
+    CREATE TABLE EventRegistrations (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        EventId INT NOT NULL,
+        UserId INT NOT NULL,
+        AttendeeEmail NVARCHAR(255) NOT NULL,
+        RegistrationDate DATETIME NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT FK_EventRegistrations_Events FOREIGN KEY (EventId) REFERENCES Events(Id),
+        CONSTRAINT FK_EventRegistrations_UserAccounts FOREIGN KEY (UserId) REFERENCES UserAccounts(Id),
+        CONSTRAINT UQ_EventRegistration_UserEvent UNIQUE (EventId, UserId)
+    );
+END
 
 -- Tự động thêm tài khoản admin nếu chưa tồn tại
 IF NOT EXISTS (SELECT 1 FROM UserAccounts WHERE UserName = 'admin')
