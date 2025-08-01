@@ -14,7 +14,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<IEventRepository, EventRepository>();
-
+builder.Services.AddTransient<IRegistrationRepository, RegistrationRepository>();
+builder.Services.AddTransient<IRegistrationService, RegistrationService>();
 //Swagger builder
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -71,7 +72,10 @@ builder.Services.AddAuthentication(options =>
     };
 });
 builder.Services.AddAuthorization();
-
+//Email builder
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+builder.Services.AddTransient<IEmailService, EmailService>();
+builder.Services.AddAuthorization();
 var app = builder.Build();
 
 

@@ -1,0 +1,61 @@
+﻿using event_ticket.Models.DTOs;
+using event_ticket.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
+namespace event_ticket.Controllers
+{
+    [ApiController]
+    [Route("api/registrations")]
+    [Authorize]
+    public class RegistrationController : ControllerBase
+    {
+        private readonly IRegistrationService _registrationService;
+
+        public RegistrationController(IRegistrationService registrationService)
+        {
+            _registrationService = registrationService;
+        }
+
+        [HttpPost("register-event")]
+        public async Task<IActionResult> RegisterForEvent([FromBody] EventRegistrationRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            var userEmailClaim = User.FindFirst(ClaimTypes.Email);
+
+            if (userIdClaim is null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
+
+            if (userEmailClaim is null || string.IsNullOrWhiteSpace(userEmailClaim.Value))
+            {
+                return Unauthorized("Không tìm thấy địa chỉ email của người dùng. Vui lòng đảm bảo hồ sơ của bạn có email.");
+            }
+
+            string recipientEmail = userEmailClaim.Value;
+
+            var (success, message, registrationId) = await _registrationService.RegisterUserForEventAsync(
+                userId,
+                recipientEmail,
+                request.EventId
+            );
+
+            if (success)
+            {
+                return Ok(new { Message = message, RegistrationId = registrationId });
+            }
+            else
+            {
+                return BadRequest(new { Message = message });
+            }
+        }
+    }
+
+}
