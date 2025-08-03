@@ -74,6 +74,22 @@ namespace event_ticket.Services
                 return (true, "Đăng ký sự kiện thành công, nhưng không thể gửi email xác nhận. Vui lòng kiểm tra lại địa chỉ email hoặc liên hệ hỗ trợ.", registrationId);
             }
         }
+        public async Task<bool> CancelRegistrationAsync(int registrationId, int userId)
+        {
+            var registration = await _registrationRepository.GetRegistrationByIdAsync(registrationId);
+            if (registration is null)
+            {
+                return false;
+            }
+
+            if (registration.UserId != userId)
+            {
+                return false;
+            }
+
+            return await _registrationRepository.DeleteRegistrationAsync(registrationId);
+        }
+
     }
 
 }

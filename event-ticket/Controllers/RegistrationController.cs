@@ -56,6 +56,26 @@ namespace event_ticket.Controllers
                 return BadRequest(new { Message = message });
             }
         }
+        [HttpDelete("cancel-registration/{id}")]
+        [Authorize]
+        public async Task<IActionResult> CancelRegistration(int id)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim is null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
+
+            var success = await _registrationService.CancelRegistrationAsync(id, userId);
+            if (success)
+            {
+                return NoContent();
+            }
+            else
+            {
+                return NotFound("Không thể hủy đăng ký hoặc bạn không có quyền.");
+            }
+        }
     }
 
 }

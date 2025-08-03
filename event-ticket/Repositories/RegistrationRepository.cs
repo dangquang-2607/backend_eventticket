@@ -45,5 +45,38 @@ namespace event_ticket.Repositories
             var count = await conn.ExecuteScalarAsync<int>(sql, new { UserId = userId, EventId = eventId });
             return count > 0;
         }
+        public async Task<EventRegistration?> GetRegistrationByIdAsync(int id)
+        {
+            const string sql = @"
+                SELECT
+                    er.Id, er.EventId, er.UserId, er.AttendeeEmail, er.RegistrationDate,
+                    e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt,
+                    u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
+                FROM EventRegistrations AS er
+                INNER JOIN Events AS e ON er.EventId = e.Id
+                INNER JOIN UserAccounts AS u ON er.UserId = u.Id
+                WHERE er.Id = @Id";
+
+            using var conn = Connection;
+            var result = await conn.QueryAsync<EventRegistration, Event, UserAccount, EventRegistration>(
+                sql,
+                (registration, ev, user) =>
+                {
+                    registration.Event = ev;
+                    registration.UserAccount = user;
+                    return registration;
+                },
+                new { Id = id },
+                splitOn: "Id,Id"
+            );
+            return result.FirstOrDefault();
+        }
+        public async Task<bool> DeleteRegistrationAsync(int id)
+        {
+            const string sql = "DELETE FROM EventRegistrations WHERE Id = @Id";
+            using var conn = Connection;
+            var rowsAffected = await conn.ExecuteAsync(sql, new { Id = id });
+            return rowsAffected > 0;
+        }
     }
 }

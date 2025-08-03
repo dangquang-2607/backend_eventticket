@@ -7,6 +7,8 @@ namespace event_ticket.Repositories
     {
         Task<int> AddRegistrationAsync(EventRegistration registration);
         Task<bool> IsUserRegisteredForEventAsync(int userId, int eventId);
+        Task<EventRegistration?> GetRegistrationByIdAsync(int id);
+        Task<bool> DeleteRegistrationAsync(int id);
     }
 
 
