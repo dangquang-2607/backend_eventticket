@@ -11,5 +11,6 @@ namespace event_ticket.Repositories
         Task<UserAccount?> GetUserByIdAsync(int id); 
         Task<int> RegisterUserAsync(string userName, string password, string email);
         Task<UserAccount?> LoginAsync(string userName, string password);
+
     }
 }
