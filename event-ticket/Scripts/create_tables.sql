@@ -56,3 +56,13 @@ BEGIN
         'lethanhtien.official@gmail.com'
     );
 END
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('UserAccounts') AND name = 'PendingEmail')
+BEGIN
+    ALTER TABLE UserAccounts ADD PendingEmail NVARCHAR(255) NULL;
+    PRINT 'Đã thêm cột PendingEmail vào bảng UserAccounts.';
+END
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('UserAccounts') AND name = 'EmailChangeToken')
+BEGIN
+    ALTER TABLE UserAccounts ADD EmailChangeToken NVARCHAR(MAX) NULL;
+    PRINT 'Đã thêm cột EmailChangeToken vào bảng UserAccounts.';
+END

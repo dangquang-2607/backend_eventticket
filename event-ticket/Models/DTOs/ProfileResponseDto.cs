@@ -1,4 +1,4 @@
-﻿namespace event_management.Models.DTOs
+﻿namespace event_ticket.Models.DTOs
 {
     public class ProfileResponseDto
     {

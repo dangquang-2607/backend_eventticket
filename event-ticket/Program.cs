@@ -16,6 +16,7 @@ builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<IEventRepository, EventRepository>();
 builder.Services.AddTransient<IRegistrationRepository, RegistrationRepository>();
 builder.Services.AddTransient<IRegistrationService, RegistrationService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
 //Swagger builder
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>

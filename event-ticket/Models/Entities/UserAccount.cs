@@ -29,6 +29,9 @@ namespace event_ticket.Models.Entities
 
         public ICollection<Event>? CreatedEvents { get; set; }
 
+        public string? PendingEmail { get; set; }
+        public string? EmailChangeToken { get; set; }
+
     }
 
 }
