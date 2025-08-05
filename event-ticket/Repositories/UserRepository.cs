@@ -67,5 +67,28 @@ namespace event_ticket.Repositories
             bool isValid = ShaPasswordHasher.VerifyPassword(stringPassword, userAccount.Salt, userAccount.PasswordHash);
             return isValid ? userAccount : null;
         }
+        public async Task<UserAccount?> GetUserByPendingEmailAsync(string pendingEmail)
+        {
+            using var connection = CreateConnection();
+            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, PendingEmail, EmailChangeToken FROM UserAccounts WHERE PendingEmail = @PendingEmail";
+            return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { PendingEmail = pendingEmail });
+        }
+        public async Task<bool> UpdatePendingEmailAsync(int userId, string newEmail, string emailChangeToken)
+        {
+            using var connection = CreateConnection();
+            var sql = @"
+                UPDATE UserAccounts
+                SET PendingEmail = @PendingEmail,
+                    EmailChangeToken = @EmailChangeToken
+                WHERE Id = @UserId";
+
+            var affectedRows = await connection.ExecuteAsync(sql, new
+            {
+                UserId = userId,
+                PendingEmail = newEmail,
+                EmailChangeToken = emailChangeToken
+            });
+            return affectedRows > 0;
+        }
     }
 }

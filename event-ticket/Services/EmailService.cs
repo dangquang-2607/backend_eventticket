@@ -3,6 +3,7 @@ using event_ticket.Models.Entities;
 using event_ticket.Services;
 using MailKit.Net.Smtp;
 using MailKit.Security;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using QRCoder;
@@ -11,10 +12,11 @@ using System.Text.Json;
 public class EmailService : IEmailService
 {
     private readonly EmailSettings _emailSettings;
-
-    public EmailService(IOptions<EmailSettings> emailSettings)
+    private readonly IConfiguration _configuration;
+    public EmailService(IOptions<EmailSettings> emailSettings, IConfiguration configuration)
     {
         _emailSettings = emailSettings.Value;
+        _configuration = configuration;
     }
 
     public async Task<bool> SendEventRegistrationEmailAsync(string recipientEmail, Event eventDetails, QrCodeContentDto qrCodeContent)
@@ -73,7 +75,59 @@ public class EmailService : IEmailService
             return false;
         }
     }
+    public Task<bool> SendEmailChangeConfirmation(string currentEmail, string newEmail, string token)
+    { 
+        var appBaseUrl = _configuration["AppBaseUrl"] ?? throw new InvalidOperationException("AppBaseUrl is not configured.");
 
+        var confirmationLink = $"{appBaseUrl}/api/profile/email/confirm-change?token={token}";
+        var subject = "Xác nhận thay đổi địa chỉ email của bạn";
+        var bodyHtml = $@"
+                <p>Xin chào,</p>
+                <p>Bạn đã yêu cầu thay đổi địa chỉ email từ <strong>{currentEmail}</strong> sang <strong>{newEmail}</strong>.</p>
+                <p>Vui lòng nhấp vào đường link dưới đây để xác nhận việc thay đổi:</p>
+                <p><a href='{confirmationLink}'>Xác nhận thay đổi Email</a></p>
+                <p>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>";
+
+        return SendEmailAsync(newEmail, subject, bodyHtml, null);
+    }
+    private async Task<bool> SendEmailAsync(string recipientEmail, string subject, string bodyHtml, byte[]? qrCodeBytes)
+    {
+        try
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(_emailSettings.SenderName, _emailSettings.SenderEmail));
+            message.To.Add(new MailboxAddress("", recipientEmail));
+            message.Subject = subject;
+
+            var builder = new BodyBuilder
+            {
+                HtmlBody = bodyHtml
+            };
+
+            if (qrCodeBytes != null)
+            {
+                var image = builder.LinkedResources.Add("qrcode.png", qrCodeBytes);
+                image.ContentId = "qrcode.png";
+            }
+
+            message.Body = builder.ToMessageBody();
+
+            using (var client = new SmtpClient())
+            {
+                await client.ConnectAsync(_emailSettings.SmtpHost, _emailSettings.SmtpPort, SecureSocketOptions.StartTls);
+                await client.AuthenticateAsync(_emailSettings.SmtpUsername, _emailSettings.SmtpPassword);
+                await client.SendAsync(message);
+                await client.DisconnectAsync(true);
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi gửi email: {ex.Message}");
+            Console.WriteLine($"StackTrace: {ex.StackTrace}");
+            return false;
+        }
+    }
     private byte[] GenerateQrCode(string qrCodeData)
     {
         using (QRCodeGenerator qrGenerator = new QRCodeGenerator())
@@ -85,4 +139,5 @@ public class EmailService : IEmailService
             }
         }
     }
+
 }

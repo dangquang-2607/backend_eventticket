@@ -1,4 +1,4 @@
-﻿using event_management.Models.DTOs;
+﻿using event_ticket.Models.DTOs;
 using event_ticket.Repositories;
 using event_ticket.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -13,10 +13,13 @@ namespace event_ticket.Controllers
     public class ProfileController : ControllerBase
     {
         private readonly IUserRepository _userRepository;
-
-        public ProfileController(IUserRepository userRepository)
+        private readonly IEmailService _emailService;
+        private readonly ITokenService _tokenService;
+        public ProfileController(IUserRepository userRepository, IEmailService emailService, ITokenService tokenService)
         {
             _userRepository = userRepository;
+            _emailService = emailService;
+            _tokenService = tokenService;
         }
         [HttpGet]
         public async Task<IActionResult> GetUserProfile()
@@ -43,5 +46,44 @@ namespace event_ticket.Controllers
 
             return Ok(profileResponseDto);
         }
+        [HttpPost("email/request-change")]
+        public async Task<IActionResult> RequestEmailChange([FromBody] EmailChangeRequestDto dto)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
+
+            var user = await _userRepository.GetUserByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound("Người dùng không được tìm thấy.");
+            }
+
+            var existingUserWithNewEmail = await _userRepository.GetUserByPendingEmailAsync(dto.NewEmail);
+            if (existingUserWithNewEmail != null)
+            {
+                return BadRequest("Địa chỉ email này đã được sử dụng. Vui lòng sử dụng địa chỉ email khác.");
+            }
+
+            var token = _tokenService.GenerateEmailChangeToken(userId, dto.NewEmail);
+
+            var updated = await _userRepository.UpdatePendingEmailAsync(userId, dto.NewEmail, token);
+            if (!updated)
+            {
+                return StatusCode(500, "Không thể cập nhật yêu cầu thay đổi email.");
+            }
+
+            var emailSent = await _emailService.SendEmailChangeConfirmation(user.Email, dto.NewEmail, token);
+
+            if (emailSent)
+            {
+                return Ok(new { message = "Email xác nhận đã được gửi đến địa chỉ mới. Vui lòng kiểm tra hộp thư của bạn." });
+            }
+
+            return StatusCode(500, "Không thể gửi email xác nhận. Vui lòng thử lại.");
+        }
+
     }
 }
