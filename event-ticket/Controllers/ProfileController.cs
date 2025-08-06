@@ -61,11 +61,11 @@ namespace event_ticket.Controllers
                 return NotFound("Người dùng không được tìm thấy.");
             }
 
-            var existingUserWithNewEmail = await _userRepository.GetUserByPendingEmailAsync(dto.NewEmail);
+/*            var existingUserWithNewEmail = await _userRepository.GetUserByPendingEmailAsync(dto.NewEmail);
             if (existingUserWithNewEmail != null)
             {
                 return BadRequest("Địa chỉ email này đã được sử dụng. Vui lòng sử dụng địa chỉ email khác.");
-            }
+            }*/
 
             var token = _tokenService.GenerateEmailChangeToken(userId, dto.NewEmail);
 
@@ -83,6 +83,41 @@ namespace event_ticket.Controllers
             }
 
             return StatusCode(500, "Không thể gửi email xác nhận. Vui lòng thử lại.");
+        }
+        [HttpGet("email/confirm-change")]
+        public async Task<IActionResult> ConfirmEmailChange([FromQuery] string token)
+        {
+            if (string.IsNullOrEmpty(token))
+            {
+                return BadRequest("Token không được để trống.");
+            }
+
+            var tokenData = _tokenService.ValidateEmailChangeToken(token);
+
+            if (tokenData.userId == null || string.IsNullOrEmpty(tokenData.newEmail))
+            {
+                return BadRequest("Token không hợp lệ hoặc đã hết hạn.");
+            }
+
+            var user = await _userRepository.GetUserByIdAsync(tokenData.userId.Value);
+            if (user == null)
+            {
+                return NotFound("Người dùng không tồn tại.");
+            }
+
+            if (user.EmailChangeToken != token || user.PendingEmail != tokenData.newEmail)
+            {
+                return BadRequest("Yêu cầu xác nhận không hợp lệ hoặc đã bị thay đổi.");
+            }
+
+            var isUpdated = await _userRepository.ConfirmEmailChangeAsync(user.Id, token);
+
+            if (!isUpdated)
+            {
+                return StatusCode(500, "Không thể xác nhận thay đổi email. Vui lòng thử lại.");
+            }
+
+            return Ok(new { message = "Địa chỉ email đã được cập nhật thành công." });
         }
 
     }

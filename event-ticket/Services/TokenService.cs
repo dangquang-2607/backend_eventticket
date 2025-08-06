@@ -45,6 +45,47 @@ namespace event_ticket.Services
             var token = tokenHandler.CreateToken(tokenDescriptor);
             return tokenHandler.WriteToken(token);
         }
+        public (int? userId, string? newEmail) ValidateEmailChangeToken(string token)
+        {
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.ASCII.GetBytes(_jwtSecret);
 
+            var validationParameters = new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(key),
+                ValidateIssuer = true,
+                ValidIssuer = _jwtIssuer,
+                ValidateAudience = true,
+                ValidAudience = _jwtAudience,
+                ClockSkew = TimeSpan.Zero,
+                ValidateLifetime = true
+            };
+
+            // Tắt tính năng tự động ánh xạ claim để giữ nguyên tên claim ngắn gọn ("nameid")
+            tokenHandler.MapInboundClaims = false;
+
+            try
+            {
+                tokenHandler.ValidateToken(token, validationParameters, out SecurityToken validatedToken);
+
+                var jwtToken = (JwtSecurityToken)validatedToken;
+
+                // Tìm kiếm claim 'nameid' và 'NewEmail'
+                var userIdClaim = jwtToken.Claims.FirstOrDefault(x => x.Type == "nameid");
+                var newEmailClaim = jwtToken.Claims.FirstOrDefault(x => x.Type == "NewEmail");
+
+                if (userIdClaim is null || newEmailClaim is null || !int.TryParse(userIdClaim.Value, out int userId))
+                {
+                    return (null, null);
+                }
+
+                return (userId, newEmailClaim.Value);
+            }
+            catch
+            {
+                return (null, null);
+            }
+        }
     }
 }
