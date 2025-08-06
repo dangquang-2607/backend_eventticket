@@ -13,5 +13,6 @@ namespace event_ticket.Repositories
         Task<UserAccount?> LoginAsync(string userName, string password);
         Task<UserAccount?> GetUserByPendingEmailAsync(string pendingEmail);
         Task<bool> UpdatePendingEmailAsync(int userId, string newEmail, string emailChangeToken);
+        Task<bool> ConfirmEmailChangeAsync(int userId, string token);
     }
 }

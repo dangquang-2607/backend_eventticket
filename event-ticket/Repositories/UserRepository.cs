@@ -27,10 +27,10 @@ namespace event_ticket.Repositories
             return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { UserName = userName });
         }
 
-        public async Task<UserAccount?> GetUserByIdAsync(int id) // Triển khai phương thức này
+        public async Task<UserAccount?> GetUserByIdAsync(int id)
         {
             using var connection = CreateConnection();
-            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt FROM UserAccounts WHERE Id = @Id";
+            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, PendingEmail, EmailChangeToken FROM UserAccounts WHERE Id = @Id";
             return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { Id = id });
         }
 
@@ -87,6 +87,23 @@ namespace event_ticket.Repositories
                 UserId = userId,
                 PendingEmail = newEmail,
                 EmailChangeToken = emailChangeToken
+            });
+            return affectedRows > 0;
+        }
+        public async Task<bool> ConfirmEmailChangeAsync(int userId, string token)
+        {
+            using var connection = CreateConnection();
+            var sql = @"
+                UPDATE UserAccounts
+                SET Email = PendingEmail,
+                    PendingEmail = NULL,
+                    EmailChangeToken = NULL
+                WHERE Id = @UserId AND EmailChangeToken = @Token";
+
+            var affectedRows = await connection.ExecuteAsync(sql, new
+            {
+                UserId = userId,
+                Token = token
             });
             return affectedRows > 0;
         }
