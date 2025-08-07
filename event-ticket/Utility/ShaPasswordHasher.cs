@@ -3,6 +3,7 @@ using System.Text;
 
 public static class ShaPasswordHasher
 {
+    private const int SaltSize = 16;
     public static string HashPassword(string password, string salt)
     {
         using var sha256 = SHA256.Create();
@@ -15,5 +16,14 @@ public static class ShaPasswordHasher
     {
         var hash = HashPassword(password, salt);
         return hash == storedHash;
+    }
+    public static string GenerateSalt()
+    {
+        byte[] salt = new byte[SaltSize];
+        using (var rng = RandomNumberGenerator.Create())
+        {
+            rng.GetBytes(salt);
+        }
+        return Convert.ToBase64String(salt);
     }
 }

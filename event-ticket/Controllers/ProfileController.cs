@@ -119,6 +119,39 @@ namespace event_ticket.Controllers
 
             return Ok(new { message = "Địa chỉ email đã được cập nhật thành công." });
         }
+        [HttpPut("password")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
 
+            var userToUpdate = await _userRepository.GetUserByIdAsync(userId);
+            if (userToUpdate == null)
+            {
+                return NotFound("Người dùng không được tìm thấy.");
+            }
+
+            if (!ShaPasswordHasher.VerifyPassword(dto.CurrentPassword, userToUpdate.Salt, userToUpdate.PasswordHash))
+            {
+                return BadRequest("Mật khẩu hiện tại không chính xác.");
+            }
+
+            var newSalt = ShaPasswordHasher.GenerateSalt();
+            var newPasswordHash = ShaPasswordHasher.HashPassword(dto.NewPassword, newSalt);
+
+            userToUpdate.PasswordHash = newPasswordHash;
+            userToUpdate.Salt = newSalt;
+
+            var isUpdated = await _userRepository.UpdateUserAsync(userToUpdate);
+            if (!isUpdated)
+            {
+                return StatusCode(500, "Không thể cập nhật mật khẩu. Vui lòng thử lại.");
+            }
+
+            return Ok(new { message = "Cập nhật mật khẩu thành công." });
+        }
     }
 }
