@@ -107,5 +107,22 @@ namespace event_ticket.Repositories
             });
             return affectedRows > 0;
         }
+        public async Task<bool> UpdateUserAsync(UserAccount userAccount)
+        {
+            using var connection = CreateConnection();
+            var sql = @"
+                UPDATE UserAccounts
+                SET UserName = @UserName,
+                    PasswordHash = @PasswordHash,
+                    Salt = @Salt,
+                    Email = @Email,
+                    Role = @Role,
+                    PendingEmail = @PendingEmail,
+                    EmailChangeToken = @EmailChangeToken
+                WHERE Id = @Id";
+
+            var affectedRows = await connection.ExecuteAsync(sql, userAccount);
+            return affectedRows > 0;
+        }
     }
 }
