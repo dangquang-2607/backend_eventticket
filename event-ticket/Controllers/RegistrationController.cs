@@ -12,10 +12,12 @@ namespace event_ticket.Controllers
     public class RegistrationController : ControllerBase
     {
         private readonly IRegistrationService _registrationService;
+        private readonly ITokenService _tokenService;
 
-        public RegistrationController(IRegistrationService registrationService)
+        public RegistrationController(IRegistrationService registrationService, ITokenService tokenService)
         {
             _registrationService = registrationService;
+            _tokenService = tokenService;
         }
 
         [HttpPost("register-event")]
@@ -76,6 +78,30 @@ namespace event_ticket.Controllers
                 return NotFound("Không thể hủy đăng ký hoặc bạn không có quyền.");
             }
         }
+        [HttpPost("validate-qr")]
+        [AllowAnonymous]
+        public IActionResult ValidateEventQr([FromBody] ValidateQrRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.QrToken))
+            {
+                return BadRequest(new { Message = "QR token không hợp lệ." });
+            }
+
+            var qrContent = _tokenService.ValidateEventQrToken(request.QrToken);
+            if (qrContent == null)
+            {
+                return BadRequest(new { Message = "QR token không hợp lệ hoặc đã hết hạn." });
+            }
+
+            return Ok(new
+            {
+                Message = "QR token hợp lệ.",
+                EventName = qrContent.EventName,
+                AttendeeName = qrContent.AttendeeName,
+                AttendeeEmail = qrContent.AttendeeEmail
+            });
+        }
     }
+
 
 }
