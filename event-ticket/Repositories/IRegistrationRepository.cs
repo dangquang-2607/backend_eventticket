@@ -9,6 +9,7 @@ namespace event_ticket.Repositories
         Task<bool> IsUserRegisteredForEventAsync(int userId, int eventId);
         Task<EventRegistration?> GetRegistrationByIdAsync(int id);
         Task<bool> DeleteRegistrationAsync(int id);
+        Task<IEnumerable<EventRegistration>> GetRegistrationsByEventIdAsync(int eventId);
     }
 
 

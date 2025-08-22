@@ -20,8 +20,8 @@ namespace event_ticket.Repositories
         public async Task<int> AddRegistrationAsync(EventRegistration registration)
         {
             const string sql = @"
-                INSERT INTO EventRegistrations (EventId, UserId, AttendeeEmail, RegistrationDate)
-                VALUES (@EventId, @UserId, @AttendeeEmail, @RegistrationDate);
+                INSERT INTO EventRegistrations (EventId, UserId, RegistrationDate)
+                VALUES (@EventId, @UserId, @RegistrationDate);
                 SELECT CAST(SCOPE_IDENTITY() as int);";
 
             using var conn = Connection;
@@ -29,7 +29,6 @@ namespace event_ticket.Repositories
             {
                 registration.EventId,
                 registration.UserId,
-                registration.AttendeeEmail,
                 registration.RegistrationDate
             });
             return newId;
@@ -49,7 +48,7 @@ namespace event_ticket.Repositories
         {
             const string sql = @"
                 SELECT
-                    er.Id, er.EventId, er.UserId, er.AttendeeEmail, er.RegistrationDate,
+                    er.Id, er.EventId, er.UserId, er.RegistrationDate,
                     e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt,
                     u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
                 FROM EventRegistrations AS er
@@ -77,6 +76,30 @@ namespace event_ticket.Repositories
             using var conn = Connection;
             var rowsAffected = await conn.ExecuteAsync(sql, new { Id = id });
             return rowsAffected > 0;
+        }
+        public async Task<IEnumerable<EventRegistration>> GetRegistrationsByEventIdAsync(int eventId)
+        {
+            const string sql = @"
+        SELECT
+            er.Id, er.EventId, er.UserId, er.RegistrationDate,
+            u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
+        FROM EventRegistrations AS er
+        INNER JOIN UserAccounts AS u ON er.UserId = u.Id
+        WHERE er.EventId = @EventId";
+
+            using var conn = Connection;
+            var result = await conn.QueryAsync<EventRegistration, UserAccount, EventRegistration>(
+                sql,
+                (registration, user) =>
+                {
+                    registration.UserAccount = user;
+                    return registration;
+                },
+                new { EventId = eventId },
+                splitOn: "Id"
+            );
+
+            return result;
         }
     }
 }

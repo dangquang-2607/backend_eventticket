@@ -66,3 +66,12 @@ BEGIN
     ALTER TABLE UserAccounts ADD EmailChangeToken NVARCHAR(MAX) NULL;
     PRINT 'Đã thêm cột EmailChangeToken vào bảng UserAccounts.';
 END
+
+IF EXISTS (SELECT * 
+           FROM sys.columns 
+           WHERE object_id = OBJECT_ID('EventRegistrations') 
+             AND name = 'AttendeeEmail')
+BEGIN
+    ALTER TABLE EventRegistrations DROP COLUMN AttendeeEmail;
+    PRINT 'Đã xóa cột AttendeeEmail khỏi bảng EventRegistrations.';
+END
