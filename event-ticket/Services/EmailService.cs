@@ -13,22 +13,32 @@ public class EmailService : IEmailService
 {
     private readonly EmailSettings _emailSettings;
     private readonly IConfiguration _configuration;
-    public EmailService(IOptions<EmailSettings> emailSettings, IConfiguration configuration)
+    private readonly ITokenService _tokenService;
+
+    public EmailService(
+        IOptions<EmailSettings> emailSettings,
+        IConfiguration configuration,
+        ITokenService tokenService)
     {
         _emailSettings = emailSettings.Value;
         _configuration = configuration;
+        _tokenService = tokenService;
     }
 
     public async Task<bool> SendEventRegistrationEmailAsync(string recipientEmail, Event eventDetails, QrCodeContentDto qrCodeContent)
     {
         try
         {
-            string qrCodeDataJson = JsonSerializer.Serialize(qrCodeContent);
-            byte[] qrCodeBytes = GenerateQrCode(qrCodeDataJson);
+            // 1. Tạo JWT từ QrCodeContentDto
+            string jwtForQr = _tokenService.GenerateEventQrToken(qrCodeContent);
+
+            // 2. Tạo QR code từ JWT
+            byte[] qrCodeBytes = GenerateQrCode(jwtForQr);
 
             if (qrCodeBytes == null || qrCodeBytes.Length == 0)
                 return false;
 
+            // 3. Tạo email
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(_emailSettings.SenderName, _emailSettings.SenderEmail));
             message.To.Add(new MailboxAddress("", recipientEmail));
@@ -38,26 +48,26 @@ public class EmailService : IEmailService
             var image = builder.LinkedResources.Add("qrcode.png", qrCodeBytes);
             image.ContentId = Guid.NewGuid().ToString();
 
-            string bodyHtml = $@"
-                <p>Xin chào,</p>
-                <p>Cảm ơn bạn đã đăng ký tham gia sự kiện <strong>{eventDetails.Title}</strong>!</p>
-                <p>Dưới đây là thông tin chi tiết về sự kiện của bạn:</p>
-                <ul>
-                    <li><strong>Tên sự kiện:</strong> {eventDetails.Title}</li>
-                    <li><strong>Mô tả:</strong> {eventDetails.Description}</li>
-                    <li><strong>Địa điểm:</strong> {eventDetails.Location}</li>
-                    <li><strong>Thời gian bắt đầu:</strong> {eventDetails.StartTime:dd/MM/yyyy HH:mm}</li>
-                    <li><strong>Thời gian kết thúc:</strong> {eventDetails.EndTime:dd/MM/yyyy HH:mm}</li>
-                </ul>
-                <p>Vui lòng sử dụng mã QR dưới đây để điểm danh khi đến sự kiện:</p>
-                <img src='cid:{image.ContentId}' alt='Mã QR điểm danh' style='width:200px;height:200px;display:block;margin:10px auto;'>
-                <p>Chúng tôi rất mong được gặp bạn!</p>
-                <p>Trân trọng,</p>
-                <p>{_emailSettings.SenderName}</p>";
+            builder.HtmlBody = $@"
+            <p>Xin chào {qrCodeContent.AttendeeName},</p>
+            <p>Cảm ơn bạn đã đăng ký tham gia sự kiện <strong>{eventDetails.Title}</strong>!</p>
+            <p>Dưới đây là thông tin chi tiết về sự kiện:</p>
+            <ul>
+                <li><strong>Tên sự kiện:</strong> {eventDetails.Title}</li>
+                <li><strong>Mô tả:</strong> {eventDetails.Description}</li>
+                <li><strong>Địa điểm:</strong> {eventDetails.Location}</li>
+                <li><strong>Thời gian bắt đầu:</strong> {eventDetails.StartTime:dd/MM/yyyy HH:mm}</li>
+                <li><strong>Thời gian kết thúc:</strong> {eventDetails.EndTime:dd/MM/yyyy HH:mm}</li>
+            </ul>
+            <p>Vui lòng sử dụng mã QR dưới đây để điểm danh khi đến sự kiện:</p>
+            <img src='cid:{image.ContentId}' alt='Mã QR điểm danh' style='width:200px;height:200px;display:block;margin:10px auto;' />
+            <p>Chúng tôi rất mong được gặp bạn!</p>
+            <p>Trân trọng,</p>
+            <p>{_emailSettings.SenderName}</p>";
 
-            builder.HtmlBody = bodyHtml;
             message.Body = builder.ToMessageBody();
 
+            // 4. Gửi email
             using (var client = new SmtpClient())
             {
                 await client.ConnectAsync(_emailSettings.SmtpHost, _emailSettings.SmtpPort, SecureSocketOptions.StartTls);
