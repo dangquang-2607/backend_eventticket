@@ -43,7 +43,6 @@ namespace event_ticket.Services
             {
                 EventId = eventId,
                 UserId = userId,
-                AttendeeEmail = userEmail,
                 RegistrationDate = DateTime.UtcNow
             };
 

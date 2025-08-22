@@ -15,9 +15,6 @@ namespace event_ticket.Models.Entities
         public int UserId { get; set; }
 
         [Required]
-        public string AttendeeEmail { get; set; } = default!;
-
-        [Required]
         public DateTime RegistrationDate { get; set; } = DateTime.UtcNow;
 
         [ForeignKey("EventId")]
