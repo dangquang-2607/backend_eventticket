@@ -1,4 +1,5 @@
 ﻿
+using event_ticket.Models.DTOs;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -87,5 +88,72 @@ namespace event_ticket.Services
                 return (null, null);
             }
         }
+        public string GenerateEventQrToken(QrCodeContentDto qrCodeContent)
+        {
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.ASCII.GetBytes(_jwtSecret);
+
+            var tokenDescriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(new[]
+                {
+            new Claim("EventName", qrCodeContent.EventName),
+            new Claim("AttendeeName", qrCodeContent.AttendeeName),
+            new Claim("AttendeeEmail", qrCodeContent.AttendeeEmail),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+        }),
+                Issuer = _jwtIssuer,
+                Audience = _jwtAudience,
+                Expires = DateTime.UtcNow.AddHours(6), // QR code hợp lệ 6h
+                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+            };
+
+            var token = tokenHandler.CreateToken(tokenDescriptor);
+            return tokenHandler.WriteToken(token);
+        }
+        public QrCodeContentDto? ValidateEventQrToken(string token)
+        {
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.ASCII.GetBytes(_jwtSecret);
+
+            var validationParameters = new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(key),
+                ValidateIssuer = true,
+                ValidIssuer = _jwtIssuer,
+                ValidateAudience = true,
+                ValidAudience = _jwtAudience,
+                ClockSkew = TimeSpan.Zero,
+                ValidateLifetime = true
+            };
+
+            tokenHandler.MapInboundClaims = false;
+
+            try
+            {
+                tokenHandler.ValidateToken(token, validationParameters, out SecurityToken validatedToken);
+                var jwtToken = (JwtSecurityToken)validatedToken;
+
+                var eventName = jwtToken.Claims.FirstOrDefault(x => x.Type == "EventName")?.Value;
+                var attendeeName = jwtToken.Claims.FirstOrDefault(x => x.Type == "AttendeeName")?.Value;
+                var attendeeEmail = jwtToken.Claims.FirstOrDefault(x => x.Type == "AttendeeEmail")?.Value;
+
+                if (eventName == null || attendeeName == null || attendeeEmail == null)
+                    return null;
+
+                return new QrCodeContentDto
+                {
+                    EventName = eventName,
+                    AttendeeName = attendeeName,
+                    AttendeeEmail = attendeeEmail
+                };
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
     }
 }
