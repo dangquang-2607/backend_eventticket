@@ -39,19 +39,18 @@ namespace event_ticket.Repositories
             using var connection = CreateConnection();
             connection.Open();
 
-            string salt = Guid.NewGuid().ToString();
-            string passwordHash = ShaPasswordHasher.HashPassword(password, salt);
+            string passwordHash = BCrypt.Net.BCrypt.HashPassword(password);
 
             var sql = @"
-                INSERT INTO UserAccounts (UserName, PasswordHash, Salt, Role, Email)
-                VALUES (@UserName, @PasswordHash, @Salt, @Role, @Email);
-                SELECT CAST(SCOPE_IDENTITY() as int);";
+        INSERT INTO UserAccounts (UserName, PasswordHash, Salt, Role, Email)
+        VALUES (@UserName, @PasswordHash, @Salt, @Role, @Email);
+        SELECT CAST(SCOPE_IDENTITY() as int);";
 
             var id = await connection.ExecuteScalarAsync<int>(sql, new
             {
                 UserName = userName,
                 PasswordHash = passwordHash,
-                Salt = salt,
+                Salt = "",
                 Role = "user",
                 Email = email
             });
@@ -64,9 +63,11 @@ namespace event_ticket.Repositories
             var userAccount = await GetUserByUserNameAsync(userName);
             if (userAccount is null) return null;
 
-            bool isValid = ShaPasswordHasher.VerifyPassword(stringPassword, userAccount.Salt, userAccount.PasswordHash);
+            bool isValid = BCrypt.Net.BCrypt.Verify(stringPassword, userAccount.PasswordHash);
+
             return isValid ? userAccount : null;
         }
+
         public async Task<UserAccount?> GetUserByPendingEmailAsync(string pendingEmail)
         {
             using var connection = CreateConnection();
