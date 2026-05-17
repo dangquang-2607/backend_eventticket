@@ -35,6 +35,8 @@ namespace event_ticket.Models.Entities
         public bool IsLocked { get; set; } = false;
 
         public DateTime? LockedAt { get; set; }
+
+        public bool IsProtected { get; set; } = false;
     }
 
 }

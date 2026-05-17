@@ -12,21 +12,30 @@ namespace event_ticket.Services
     {
         private readonly IConfiguration _configuration;
         private readonly IUserRepository _userRepository;
-        public JwtService(IConfiguration configuration, IUserRepository userRepository)
+        private readonly ILogger<JwtService> _logger;
+        
+        public JwtService(IConfiguration configuration, IUserRepository userRepository, ILogger<JwtService> logger)
         {
             _configuration = configuration;
             _userRepository = userRepository;
+            _logger = logger;
         }
         public async Task<LoginResponseModel?> Authenticate(LoginRequestModel request)
         {
             if (string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrWhiteSpace(request.Password))
+            {
+                _logger.LogWarning("Login attempt with empty username or password");
                 return null;
+            }
 
             var userAccount = await _userRepository.GetUserByUserNameAsync(request.UserName);
             if (userAccount == null)
             {
+                _logger.LogWarning($"User not found: {request.UserName}");
                 return null;
             }
+
+            _logger.LogInformation($"User found: {request.UserName}, PasswordHash starts with: {userAccount.PasswordHash.Substring(0, Math.Min(10, userAccount.PasswordHash.Length))}");
 
             // Check if password is valid (support both BCrypt and SHA256 hashing)
             bool isPasswordValid = false;
@@ -37,18 +46,23 @@ namespace event_ticket.Services
                 userAccount.PasswordHash.StartsWith("$2y$") || 
                 userAccount.PasswordHash.StartsWith("$2x$"))
             {
+                _logger.LogInformation("Using BCrypt verification");
                 isPasswordValid = BCrypt.Net.BCrypt.Verify(request.Password, userAccount.PasswordHash);
             }
             else
             {
                 // Legacy SHA256 hashing
+                _logger.LogInformation("Using SHA256 verification");
                 isPasswordValid = ShaPasswordHasher.VerifyPassword(request.Password, userAccount.Salt, userAccount.PasswordHash);
             }
 
             if (!isPasswordValid)
             {
+                _logger.LogWarning($"Password verification failed for user: {request.UserName}");
                 return null;
             }
+
+            _logger.LogInformation($"User {request.UserName} authenticated successfully");
 
             var issuer = _configuration["JwtConfig:Issuer"];
             var audience = _configuration["JwtConfig:Audience"];

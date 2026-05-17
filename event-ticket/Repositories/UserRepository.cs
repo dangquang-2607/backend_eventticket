@@ -21,7 +21,7 @@ namespace event_ticket.Repositories
         {
             using var connection = CreateConnection();
             var sql = @"
-                SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt
+                SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, IsProtected
                 FROM UserAccounts
                 WHERE UserName = @UserName";
             return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { UserName = userName });
@@ -30,7 +30,7 @@ namespace event_ticket.Repositories
         public async Task<UserAccount?> GetUserByIdAsync(int id)
         {
             using var connection = CreateConnection();
-            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, PendingEmail, EmailChangeToken FROM UserAccounts WHERE Id = @Id";
+            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, PendingEmail, EmailChangeToken, IsLocked, LockedAt, IsProtected FROM UserAccounts WHERE Id = @Id";
             return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { Id = id });
         }
 
@@ -71,7 +71,7 @@ namespace event_ticket.Repositories
         public async Task<UserAccount?> GetUserByPendingEmailAsync(string pendingEmail)
         {
             using var connection = CreateConnection();
-            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, PendingEmail, EmailChangeToken FROM UserAccounts WHERE PendingEmail = @PendingEmail";
+            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, PendingEmail, EmailChangeToken, IsLocked, LockedAt, IsProtected FROM UserAccounts WHERE PendingEmail = @PendingEmail";
             return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { PendingEmail = pendingEmail });
         }
         public async Task<bool> UpdatePendingEmailAsync(int userId, string newEmail, string emailChangeToken)
@@ -130,7 +130,7 @@ namespace event_ticket.Repositories
         {
             using var connection = CreateConnection();
             var sql = @"
-                SELECT Id, UserName, Email, Role, CreatedAt, IsLocked, LockedAt
+                SELECT Id, UserName, Email, Role, CreatedAt, IsLocked, LockedAt, IsProtected
                 FROM UserAccounts
                 WHERE Role = 'user'
                 ORDER BY CreatedAt DESC";
@@ -160,6 +160,17 @@ namespace event_ticket.Repositories
             var sql = @"
                 UPDATE UserAccounts
                 SET IsLocked = 0, LockedAt = NULL
+                WHERE Id = @UserId";
+
+            var affectedRows = await connection.ExecuteAsync(sql, new { UserId = userId });
+            return affectedRows > 0;
+        }
+
+        public async Task<bool> DeleteUserAsync(int userId)
+        {
+            using var connection = CreateConnection();
+            var sql = @"
+                DELETE FROM UserAccounts
                 WHERE Id = @UserId";
 
             var affectedRows = await connection.ExecuteAsync(sql, new { UserId = userId });

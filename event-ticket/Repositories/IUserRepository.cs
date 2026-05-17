@@ -18,5 +18,6 @@ namespace event_ticket.Repositories
         Task<List<UserAccount>> GetAllUsersAsync();
         Task<bool> LockUserAsync(int userId);
         Task<bool> UnlockUserAsync(int userId);
+        Task<bool> DeleteUserAsync(int userId);
     }
 }

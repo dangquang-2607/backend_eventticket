@@ -36,7 +36,8 @@ namespace event_ticket.Controllers
                 Role = u.Role,
                 IsLocked = u.IsLocked,
                 CreatedAt = u.CreatedAt,
-                LockedAt = u.LockedAt
+                LockedAt = u.LockedAt,
+                IsProtected = u.IsProtected
             }).ToList();
 
             return Ok(userDtos);
@@ -63,7 +64,8 @@ namespace event_ticket.Controllers
                 Role = user.Role,
                 IsLocked = user.IsLocked,
                 CreatedAt = user.CreatedAt,
-                LockedAt = user.LockedAt
+                LockedAt = user.LockedAt,
+                IsProtected = user.IsProtected
             };
 
             return Ok(userDto);
@@ -80,6 +82,11 @@ namespace event_ticket.Controllers
             if (user == null)
             {
                 return NotFound("Người dùng không tồn tại.");
+            }
+
+            if (user.IsProtected)
+            {
+                return BadRequest("Không thể khóa tài khoản được bảo vệ.");
             }
 
             if (user.IsLocked)
@@ -104,6 +111,11 @@ namespace event_ticket.Controllers
         public async Task<IActionResult> UnlockUser(int id)
         {
             var user = await _userRepository.GetUserByIdAsync(id);
+            if (user.IsProtected)
+            {
+                return BadRequest("Không thể mở khóa tài khoản được bảo vệ.");
+            }
+
             if (user == null)
             {
                 return NotFound("Người dùng không tồn tại.");
@@ -121,6 +133,33 @@ namespace event_ticket.Controllers
             }
 
             return BadRequest("Không thể mở khóa tài khoản.");
+        }
+
+        /// <summary>
+        /// Xóa tài khoản người dùng
+        /// </summary>
+        [HttpDelete("users/{id}")]
+        [Authorize(Roles = "Organizer")]
+        public async Task<IActionResult> DeleteUser(int id)
+        {
+            var user = await _userRepository.GetUserByIdAsync(id);
+            if (user == null)
+            {
+                return NotFound("Người dùng không tồn tại.");
+            }
+
+            if (user.IsProtected)
+            {
+                return BadRequest("Không thể xóa tài khoản được bảo vệ.");
+            }
+
+            var result = await _userRepository.DeleteUserAsync(id);
+            if (result)
+            {
+                return Ok(new { Message = "Tài khoản đã được xóa thành công." });
+            }
+
+            return BadRequest("Không thể xóa tài khoản.");
         }
 
         // Revenue Statistics APIs

@@ -9,5 +9,6 @@ namespace event_ticket.Models.DTOs
         public bool IsLocked { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? LockedAt { get; set; }
+        public bool IsProtected { get; set; }
     }
 }

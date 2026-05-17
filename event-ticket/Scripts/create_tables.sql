@@ -82,23 +82,8 @@ BEGIN
     );
 END
 
--- Tự động thêm tài khoản admin nếu chưa tồn tại
-IF NOT EXISTS (SELECT 1 FROM UserAccounts WHERE UserName = 'admin')
-BEGIN
-
-    DECLARE @AdminSalt NVARCHAR(255) = '82ed713d-8ee9-468f-a0bf-a310740d27df'; 
-    DECLARE @AdminPasswordHash NVARCHAR(255);
-    SET @AdminPasswordHash = 'odVePL6CcfT5fAzro6wirKopg4tAsB0q1KdhtqWI5Mk='; 
-
-    INSERT INTO UserAccounts (UserName, PasswordHash, Salt, Role, Email)
-    VALUES (
-        'admin',
-        @AdminPasswordHash,
-        @AdminSalt,
-        'Organizer', 
-        'lethanhtien.official@gmail.com'
-    );
-END
+-- Tự động thêm tài khoản admin nếu chưa tồn tại (sẽ được tạo từ app seed)
+-- Để setup admin account: Sử dụng endpoint /api/auth/register hoặc chạy seed logic từ Program.cs
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('UserAccounts') AND name = 'PendingEmail')
 BEGIN
     ALTER TABLE UserAccounts ADD PendingEmail NVARCHAR(255) NULL;
@@ -146,4 +131,10 @@ IF EXISTS (SELECT *
 BEGIN
     ALTER TABLE EventRegistrations DROP COLUMN AttendeeEmail;
     PRINT 'Đã xóa cột AttendeeEmail khỏi bảng EventRegistrations.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('UserAccounts') AND name = 'IsProtected')
+BEGIN
+    ALTER TABLE UserAccounts ADD IsProtected BIT NOT NULL DEFAULT 0;
+    PRINT 'Đã thêm cột IsProtected vào bảng UserAccounts.';
 END

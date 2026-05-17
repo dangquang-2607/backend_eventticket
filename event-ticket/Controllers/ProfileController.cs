@@ -61,6 +61,11 @@ namespace event_ticket.Controllers
                 return NotFound("Người dùng không được tìm thấy.");
             }
 
+            if (user.IsProtected)
+            {
+                return BadRequest("Không thể thay đổi email của tài khoản được bảo vệ.");
+            }
+
 /*            var existingUserWithNewEmail = await _userRepository.GetUserByPendingEmailAsync(dto.NewEmail);
             if (existingUserWithNewEmail != null)
             {
@@ -132,6 +137,11 @@ namespace event_ticket.Controllers
             if (userToUpdate == null)
             {
                 return NotFound("Người dùng không được tìm thấy.");
+            }
+
+            if (userToUpdate.IsProtected)
+            {
+                return BadRequest("Không thể thay đổi mật khẩu của tài khoản được bảo vệ.");
             }
 
             if (!ShaPasswordHasher.VerifyPassword(dto.CurrentPassword, userToUpdate.Salt, userToUpdate.PasswordHash))
