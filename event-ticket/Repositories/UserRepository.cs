@@ -132,6 +132,7 @@ namespace event_ticket.Repositories
             var sql = @"
                 SELECT Id, UserName, Email, Role, CreatedAt, IsLocked, LockedAt
                 FROM UserAccounts
+                WHERE Role = 'user'
                 ORDER BY CreatedAt DESC";
             var result = await connection.QueryAsync<UserAccount>(sql);
             return result.ToList();
