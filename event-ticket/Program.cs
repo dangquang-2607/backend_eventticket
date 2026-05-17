@@ -14,6 +14,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<IEventRepository, EventRepository>();
+builder.Services.AddScoped<ITicketTypeRepository, TicketTypeRepository>();
+builder.Services.AddScoped<IStatisticsRepository, StatisticsRepository>();
 builder.Services.AddTransient<IRegistrationRepository, RegistrationRepository>();
 builder.Services.AddTransient<IRegistrationService, RegistrationService>();
 builder.Services.AddScoped<ITokenService, TokenService>();

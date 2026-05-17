@@ -32,6 +32,9 @@ namespace event_ticket.Models.Entities
         public string? PendingEmail { get; set; }
         public string? EmailChangeToken { get; set; }
 
+        public bool IsLocked { get; set; } = false;
+
+        public DateTime? LockedAt { get; set; }
     }
 
 }

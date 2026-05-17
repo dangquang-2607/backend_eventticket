@@ -15,5 +15,8 @@ namespace event_ticket.Repositories
         Task<bool> UpdatePendingEmailAsync(int userId, string newEmail, string emailChangeToken);
         Task<bool> ConfirmEmailChangeAsync(int userId, string token);
         Task<bool> UpdateUserAsync(UserAccount userAccount);
+        Task<List<UserAccount>> GetAllUsersAsync();
+        Task<bool> LockUserAsync(int userId);
+        Task<bool> UnlockUserAsync(int userId);
     }
 }

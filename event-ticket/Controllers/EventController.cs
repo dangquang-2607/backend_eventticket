@@ -61,7 +61,11 @@ namespace event_ticket.Controllers
                 StartTime = createEventDto.StartTime,
                 EndTime = createEventDto.EndTime,
                 CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                Status = createEventDto.Status,
+                MaxAttendees = createEventDto.MaxAttendees,
+                TicketPrice = createEventDto.TicketPrice,
+                IsRegistrationOpen = createEventDto.IsRegistrationOpen
             };
 
             var newId = await _eventRepository.CreateAsync(@event);
@@ -88,7 +92,9 @@ namespace event_ticket.Controllers
                 return BadRequest(ModelState);
             }
 
-            if (updateEventDto.EndTime <= updateEventDto.StartTime)
+            // Check nếu cả StartTime và EndTime được update
+            if (updateEventDto.EndTime.HasValue && updateEventDto.StartTime.HasValue && 
+                updateEventDto.EndTime <= updateEventDto.StartTime)
             {
                 ModelState.AddModelError("EndTime", "Thời gian kết thúc phải sau thời gian bắt đầu.");
                 return BadRequest(ModelState);
@@ -111,11 +117,35 @@ namespace event_ticket.Controllers
                 return Forbid("Bạn không được phép cập nhật sự kiện này vì bạn không phải là người tạo.");
             }
 
-            existingEvent.Title = updateEventDto.Title;
-            existingEvent.Description = updateEventDto.Description;
-            existingEvent.Location = updateEventDto.Location;
-            existingEvent.StartTime = updateEventDto.StartTime;
-            existingEvent.EndTime = updateEventDto.EndTime;
+            // Cập nhật các trường được cung cấp
+            if (!string.IsNullOrEmpty(updateEventDto.Title))
+                existingEvent.Title = updateEventDto.Title;
+
+            if (!string.IsNullOrEmpty(updateEventDto.Description))
+                existingEvent.Description = updateEventDto.Description;
+
+            if (!string.IsNullOrEmpty(updateEventDto.Location))
+                existingEvent.Location = updateEventDto.Location;
+
+            if (updateEventDto.StartTime.HasValue)
+                existingEvent.StartTime = updateEventDto.StartTime.Value;
+
+            if (updateEventDto.EndTime.HasValue)
+                existingEvent.EndTime = updateEventDto.EndTime.Value;
+
+            if (!string.IsNullOrEmpty(updateEventDto.Status))
+                existingEvent.Status = updateEventDto.Status;
+
+            if (updateEventDto.MaxAttendees.HasValue)
+                existingEvent.MaxAttendees = updateEventDto.MaxAttendees.Value;
+
+            if (updateEventDto.TicketPrice.HasValue)
+                existingEvent.TicketPrice = updateEventDto.TicketPrice.Value;
+
+            if (updateEventDto.IsRegistrationOpen.HasValue)
+                existingEvent.IsRegistrationOpen = updateEventDto.IsRegistrationOpen.Value;
+
+            existingEvent.UpdatedAt = DateTime.UtcNow;
 
             var success = await _eventRepository.UpdateAsync(existingEvent);
 

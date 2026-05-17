@@ -22,8 +22,51 @@ BEGIN
         EndTime DATETIME NOT NULL,
         CreatedBy INT NOT NULL,
         CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+        UpdatedAt DATETIME NULL,
+        Status NVARCHAR(50) NOT NULL DEFAULT 'Draft',
+        MaxAttendees INT NOT NULL DEFAULT 0,
+        TicketPrice DECIMAL(18,2) NOT NULL DEFAULT 0,
+        RegisteredCount INT NOT NULL DEFAULT 0,
+        IsRegistrationOpen BIT NOT NULL DEFAULT 1,
         CONSTRAINT FK_Events_Users FOREIGN KEY (CreatedBy) REFERENCES UserAccounts(Id)
     );
+END
+
+-- Thêm các cột vào bảng Events nếu chưa tồn tại
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Events') AND name = 'UpdatedAt')
+BEGIN
+    ALTER TABLE Events ADD UpdatedAt DATETIME NULL;
+    PRINT 'Đã thêm cột UpdatedAt vào bảng Events.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Events') AND name = 'Status')
+BEGIN
+    ALTER TABLE Events ADD Status NVARCHAR(50) NOT NULL DEFAULT 'Draft';
+    PRINT 'Đã thêm cột Status vào bảng Events.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Events') AND name = 'MaxAttendees')
+BEGIN
+    ALTER TABLE Events ADD MaxAttendees INT NOT NULL DEFAULT 0;
+    PRINT 'Đã thêm cột MaxAttendees vào bảng Events.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Events') AND name = 'TicketPrice')
+BEGIN
+    ALTER TABLE Events ADD TicketPrice DECIMAL(18,2) NOT NULL DEFAULT 0;
+    PRINT 'Đã thêm cột TicketPrice vào bảng Events.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Events') AND name = 'RegisteredCount')
+BEGIN
+    ALTER TABLE Events ADD RegisteredCount INT NOT NULL DEFAULT 0;
+    PRINT 'Đã thêm cột RegisteredCount vào bảng Events.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Events') AND name = 'IsRegistrationOpen')
+BEGIN
+    ALTER TABLE Events ADD IsRegistrationOpen BIT NOT NULL DEFAULT 1;
+    PRINT 'Đã thêm cột IsRegistrationOpen vào bảng Events.';
 END
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'EventRegistrations')
 BEGIN
@@ -65,6 +108,35 @@ IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('UserAccoun
 BEGIN
     ALTER TABLE UserAccounts ADD EmailChangeToken NVARCHAR(MAX) NULL;
     PRINT 'Đã thêm cột EmailChangeToken vào bảng UserAccounts.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('UserAccounts') AND name = 'IsLocked')
+BEGIN
+    ALTER TABLE UserAccounts ADD IsLocked BIT NOT NULL DEFAULT 0;
+    PRINT 'Đã thêm cột IsLocked vào bảng UserAccounts.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('UserAccounts') AND name = 'LockedAt')
+BEGIN
+    ALTER TABLE UserAccounts ADD LockedAt DATETIME NULL;
+    PRINT 'Đã thêm cột LockedAt vào bảng UserAccounts.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'TicketTypes')
+BEGIN
+    CREATE TABLE TicketTypes (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        Name NVARCHAR(100) NOT NULL,
+        Description NVARCHAR(500),
+        Price DECIMAL(18,2) NOT NULL,
+        Quantity INT NOT NULL,
+        QuantitySold INT NOT NULL DEFAULT 0,
+        EventId INT NOT NULL,
+        CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+        UpdatedAt DATETIME NULL,
+        CONSTRAINT FK_TicketTypes_Events FOREIGN KEY (EventId) REFERENCES Events(Id)
+    );
+    PRINT 'Đã tạo bảng TicketTypes.';
 END
 
 IF EXISTS (SELECT * 

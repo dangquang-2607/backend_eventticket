@@ -32,5 +32,19 @@ namespace event_ticket.Models.Entities
         public UserAccount? Creator { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        public DateTime? UpdatedAt { get; set; }
+
+        [StringLength(50)]
+        public string Status { get; set; } = "Draft";
+
+        public int MaxAttendees { get; set; } = 0;
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal TicketPrice { get; set; } = 0;
+
+        public int RegisteredCount { get; set; } = 0;
+
+        public bool IsRegistrationOpen { get; set; } = true;
     }
 }

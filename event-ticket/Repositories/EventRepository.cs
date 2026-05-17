@@ -21,7 +21,8 @@ namespace event_ticket.Repositories
         {
             const string sql = @"
             SELECT
-                e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt,
+                e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt, 
+                e.UpdatedAt, e.Status, e.MaxAttendees, e.TicketPrice, e.RegisteredCount, e.IsRegistrationOpen,
                 u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
             FROM Events AS e
             INNER JOIN UserAccounts AS u ON e.CreatedBy = u.Id
@@ -45,6 +46,7 @@ namespace event_ticket.Repositories
             const string sql = @"
             SELECT
                 e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt,
+                e.UpdatedAt, e.Status, e.MaxAttendees, e.TicketPrice, e.RegisteredCount, e.IsRegistrationOpen,
                 u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
             FROM Events AS e
             INNER JOIN UserAccounts AS u ON e.CreatedBy = u.Id";
@@ -65,6 +67,7 @@ namespace event_ticket.Repositories
         {
             const string sql = @"
             SELECT
+                e.UpdatedAt, e.Status, e.MaxAttendees, e.TicketPrice, e.RegisteredCount, e.IsRegistrationOpen,
                 e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt,
                 u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
             FROM Events AS e
@@ -86,9 +89,9 @@ namespace event_ticket.Repositories
         public async Task<int> CreateAsync(Event @event)
         {
             const string sql = @"
-                INSERT INTO Events (Title, Description, Location, StartTime, EndTime, CreatedBy, CreatedAt)
-                VALUES (@Title, @Description, @Location, @StartTime, @EndTime, @CreatedBy, @CreatedAt);
-                SELECT CAST(SCOPE_IDENTITY() as int);";
+                INSERT INTO Events (Title, Description, Location, StartTime, EndTime, CreatedBy, CreatedAt, Status, MaxAttendees, TicketPrice, RegisteredCount, IsRegistrationOpen)
+                VALUES (@Title, @Description, @Location, @StartTime, @EndTime, @CreatedBy, @CreatedAt, @Status, @MaxAttendees, @TicketPrice, @RegisteredCount, @IsRegistrationOpen);
+                SELECT CAST(SCOPE_IDENTITY() as int)";
 
             using var conn = Connection;
             var newId = await conn.ExecuteScalarAsync<int>(sql, new
@@ -99,7 +102,12 @@ namespace event_ticket.Repositories
                 @event.StartTime,
                 @event.EndTime,
                 @event.CreatedBy,
-                CreatedAt = @event.CreatedAt == default ? DateTime.UtcNow : @event.CreatedAt
+                CreatedAt = @event.CreatedAt == default ? DateTime.UtcNow : @event.CreatedAt,
+                @event.Status,
+                @event.MaxAttendees,
+                @event.TicketPrice,
+                @event.RegisteredCount,
+                @event.IsRegistrationOpen
             });
 
             return newId;
@@ -112,7 +120,13 @@ namespace event_ticket.Repositories
                     Description = @Description,
                     Location = @Location,
                     StartTime = @StartTime,
-                    EndTime = @EndTime
+                    EndTime = @EndTime,
+                    UpdatedAt = @UpdatedAt,
+                    Status = @Status,
+                    MaxAttendees = @MaxAttendees,
+                    TicketPrice = @TicketPrice,
+                    RegisteredCount = @RegisteredCount,
+                    IsRegistrationOpen = @IsRegistrationOpen
                 WHERE Id = @Id";
             using var conn = Connection;
             var rows = await conn.ExecuteAsync(sql, @event);

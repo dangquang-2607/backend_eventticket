@@ -125,5 +125,44 @@ namespace event_ticket.Repositories
             var affectedRows = await connection.ExecuteAsync(sql, userAccount);
             return affectedRows > 0;
         }
+
+        public async Task<List<UserAccount>> GetAllUsersAsync()
+        {
+            using var connection = CreateConnection();
+            var sql = @"
+                SELECT Id, UserName, Email, Role, CreatedAt, IsLocked, LockedAt
+                FROM UserAccounts
+                ORDER BY CreatedAt DESC";
+            var result = await connection.QueryAsync<UserAccount>(sql);
+            return result.ToList();
+        }
+
+        public async Task<bool> LockUserAsync(int userId)
+        {
+            using var connection = CreateConnection();
+            var sql = @"
+                UPDATE UserAccounts
+                SET IsLocked = 1, LockedAt = @LockedAt
+                WHERE Id = @UserId";
+
+            var affectedRows = await connection.ExecuteAsync(sql, new
+            {
+                UserId = userId,
+                LockedAt = DateTime.UtcNow
+            });
+            return affectedRows > 0;
+        }
+
+        public async Task<bool> UnlockUserAsync(int userId)
+        {
+            using var connection = CreateConnection();
+            var sql = @"
+                UPDATE UserAccounts
+                SET IsLocked = 0, LockedAt = NULL
+                WHERE Id = @UserId";
+
+            var affectedRows = await connection.ExecuteAsync(sql, new { UserId = userId });
+            return affectedRows > 0;
+        }
     }
 }

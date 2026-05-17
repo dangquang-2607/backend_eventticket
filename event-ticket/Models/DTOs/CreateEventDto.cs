@@ -18,5 +18,13 @@ namespace event_ticket.Models.DTOs
 
         [Required(ErrorMessage = "Thời gian kết thúc là bắt buộc.")]
         public DateTime EndTime { get; set; }
+
+        public string Status { get; set; } = "Draft";
+
+        public int MaxAttendees { get; set; } = 0;
+
+        public decimal TicketPrice { get; set; } = 0;
+
+        public bool IsRegistrationOpen { get; set; } = true;
     }
 }

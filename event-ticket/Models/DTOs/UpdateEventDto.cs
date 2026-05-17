@@ -4,19 +4,22 @@ namespace event_ticket.Models.DTOs
 {
     public class UpdateEventDto
     {
-        [Required(ErrorMessage = "Tiêu đề sự kiện là bắt buộc.")]
-        public string Title { get; set; } = default!;
+        public string? Title { get; set; }
 
-        [Required(ErrorMessage = "Mô tả sự kiện là bắt buộc.")]
-        public string Description { get; set; } = default!;
+        public string? Description { get; set; }
 
-        [Required(ErrorMessage = "Địa điểm là bắt buộc.")]
-        public string Location { get; set; } = default!;
+        public string? Location { get; set; }
 
-        [Required(ErrorMessage = "Thời gian bắt đầu là bắt buộc.")]
-        public DateTime StartTime { get; set; }
+        public DateTime? StartTime { get; set; }
 
-        [Required(ErrorMessage = "Thời gian kết thúc là bắt buộc.")]
-        public DateTime EndTime { get; set; }
+        public DateTime? EndTime { get; set; }
+
+        public string? Status { get; set; }
+
+        public int? MaxAttendees { get; set; }
+
+        public decimal? TicketPrice { get; set; }
+
+        public bool? IsRegistrationOpen { get; set; }
     }
 }
