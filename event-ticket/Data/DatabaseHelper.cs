@@ -1,26 +1,28 @@
-﻿
 using Dapper;
 using Microsoft.Data.SqlClient;
 
-public class DatabaseHelper
+namespace event_ticket.Data
 {
-    private readonly string _connectionString;
-    public DatabaseHelper(string connectionString)
+    public class DatabaseHelper
     {
-        _connectionString = connectionString;
-    }
+        private readonly string _connectionString;
+        public DatabaseHelper(string connectionString)
+        {
+            _connectionString = connectionString;
+        }
 
-    public async Task ExecuteSqlFileAsync(string filePath)
-    {
-        if (!File.Exists(filePath))
-            throw new FileNotFoundException("File SQL không tồn tại", filePath);
+        public async Task ExecuteSqlFileAsync(string filePath)
+        {
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException("File SQL không tồn tại", filePath);
 
-        var sql = await File.ReadAllTextAsync(filePath);
+            var sql = await File.ReadAllTextAsync(filePath);
 
-        using var connection = new SqlConnection(_connectionString);
-        await connection.OpenAsync();
+            using var connection = new SqlConnection(_connectionString);
+            await connection.OpenAsync();
 
-        // Thực thi toàn bộ script SQL
-        await connection.ExecuteAsync(sql);
+            // Thực thi toàn bộ script SQL
+            await connection.ExecuteAsync(sql);
+        }
     }
 }

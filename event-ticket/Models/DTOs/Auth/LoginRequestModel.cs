@@ -1,0 +1,13 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace event_ticket.Models.DTOs.Auth
+{
+    public class LoginRequestModel
+    {
+        [Required(ErrorMessage = "Tên người dùng là bắt buộc.")]
+        public string UserName { get; set; } = default!;
+
+        [Required(ErrorMessage = "Mật khẩu là bắt buộc.")]
+        public string Password { get; set; } = default!;
+    }
+}

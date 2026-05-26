@@ -1,4 +1,4 @@
-﻿namespace event_ticket.Services
+namespace event_ticket.Settings
 {
     public class EmailSettings
     {
