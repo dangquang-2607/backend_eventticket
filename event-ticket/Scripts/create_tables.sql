@@ -1,4 +1,4 @@
-﻿IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'UserAccounts')
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'UserAccounts')
 BEGIN
     CREATE TABLE UserAccounts (
         Id INT IDENTITY(1,1) PRIMARY KEY,
@@ -30,6 +30,39 @@ BEGIN
         IsRegistrationOpen BIT NOT NULL DEFAULT 1,
         CONSTRAINT FK_Events_Users FOREIGN KEY (CreatedBy) REFERENCES UserAccounts(Id)
     );
+END
+ELSE
+BEGIN
+    -- Kiểm tra nếu tồn tại foreign key cũ trỏ tới dbo.Admins thì xóa nó đi
+    IF EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK__Events__CreatedB__03F0984C')
+    BEGIN
+        ALTER TABLE Events DROP CONSTRAINT FK__Events__CreatedB__03F0984C;
+        PRINT 'Đã xóa constraint FK__Events__CreatedB__03F0984C cũ.';
+    END
+
+    -- Tự động tìm và xóa bất kỳ Foreign Key nào trên cột CreatedBy trỏ tới bảng Admins
+    DECLARE @ConstraintName NVARCHAR(200);
+    SELECT TOP 1 @ConstraintName = fk.name
+    FROM sys.foreign_keys fk
+    INNER JOIN sys.foreign_key_columns fkc ON fk.object_id = fkc.constraint_object_id
+    INNER JOIN sys.columns c ON fkc.parent_object_id = c.object_id AND fkc.parent_column_id = c.column_id
+    INNER JOIN sys.tables t ON fk.referenced_object_id = t.object_id
+    WHERE fk.parent_object_id = OBJECT_ID('Events') 
+      AND c.name = 'CreatedBy' 
+      AND t.name = 'Admins';
+
+    IF @ConstraintName IS NOT NULL
+    BEGIN
+        EXEC('ALTER TABLE Events DROP CONSTRAINT ' + @ConstraintName);
+        PRINT 'Đã xóa constraint ' + @ConstraintName + ' cũ trỏ tới Admins.';
+    END
+
+    -- Tạo foreign key mới chính xác trỏ tới UserAccounts nếu chưa có
+    IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_Events_Users')
+    BEGIN
+        ALTER TABLE Events ADD CONSTRAINT FK_Events_Users FOREIGN KEY (CreatedBy) REFERENCES UserAccounts(Id);
+        PRINT 'Đã tạo constraint FK_Events_Users trỏ tới UserAccounts.';
+    END
 END
 
 -- Thêm các cột vào bảng Events nếu chưa tồn tại

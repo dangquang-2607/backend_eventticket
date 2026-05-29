@@ -52,6 +52,28 @@ await using (var scope = app.Services.CreateAsyncScope())
         command.CommandText = "UPDATE UserAccounts SET IsProtected = 1 WHERE UserName = 'admin'";
         await command.ExecuteNonQueryAsync();
     }
+
+    // Seed dummy events if none exist
+    using var checkCmd = connection.CreateCommand();
+    checkCmd.CommandText = "SELECT COUNT(*) FROM Events";
+    int eventCount = (int)(await checkCmd.ExecuteScalarAsync() ?? 0);
+    if (eventCount == 0)
+    {
+        // Get admin ID
+        using var getIdCmd = connection.CreateCommand();
+        getIdCmd.CommandText = "SELECT Id FROM UserAccounts WHERE UserName = 'admin'";
+        int adminId = (int)(await getIdCmd.ExecuteScalarAsync() ?? 1);
+
+        using var seedCmd = connection.CreateCommand();
+        seedCmd.CommandText = @"
+            INSERT INTO Events (Title, Description, Location, StartTime, EndTime, CreatedBy, CreatedAt, Status, MaxAttendees, TicketPrice, RegisteredCount, IsRegistrationOpen)
+            VALUES 
+            (N'Đại nhạc hội Rock Concert 2026', N'Đại nhạc hội Rock quy tụ nhiều ban nhạc nổi tiếng.', N'Sân vận động Mỹ Đình, Hà Nội', DATEADD(day, 5, GETDATE()), DATEADD(day, 6, GETDATE()), @AdminId, GETDATE(), N'Sắp diễn ra', 5000, 250000, 0, 1),
+            (N'Hội thảo Công nghệ Web & Mobile', N'Chia sẻ xu hướng công nghệ mới về Flutter và .NET.', N'Nhà văn hóa Thanh Niên, TP.HCM', DATEADD(day, 10, GETDATE()), DATEADD(day, 11, GETDATE()), @AdminId, GETDATE(), N'Sắp diễn ra', 200, 0, 0, 1)
+        ";
+        seedCmd.Parameters.AddWithValue("@AdminId", adminId);
+        await seedCmd.ExecuteNonQueryAsync();
+    }
 }
 
 //Swagger app

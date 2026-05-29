@@ -164,5 +164,18 @@ namespace event_ticket.Controllers.Users
 
             return Ok(new { message = "Cập nhật mật khẩu thành công." });
         }
+
+        [HttpGet("attended-events")]
+        public async Task<IActionResult> GetAttendedEvents()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
+
+            var attendedEvents = await _userRepository.GetUserRegistrationHistoryAsync(userId);
+            return Ok(attendedEvents);
+        }
     }
 }
