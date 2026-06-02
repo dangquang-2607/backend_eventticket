@@ -20,18 +20,41 @@ namespace event_ticket.Repositories.Implementations
 
         public async Task<int> AddRegistrationAsync(EventRegistration registration)
         {
+            using var conn = Connection;
+            // Get event details first to get the ticket price
+            const string getPriceSql = "SELECT TicketPrice FROM Events WHERE Id = @EventId";
+            var price = await conn.ExecuteScalarAsync<decimal>(getPriceSql, new { EventId = registration.EventId });
+
             const string sql = @"
                 INSERT INTO EventRegistrations (EventId, UserId, RegistrationDate)
                 VALUES (@EventId, @UserId, @RegistrationDate);
                 SELECT CAST(SCOPE_IDENTITY() as int);";
 
-            using var conn = Connection;
             var newId = await conn.ExecuteScalarAsync<int>(sql, new
             {
                 registration.EventId,
                 registration.UserId,
                 registration.RegistrationDate
             });
+
+            if (newId > 0)
+            {
+                // Auto generate Invoice for user
+                string invoiceCode = "STK-" + DateTime.UtcNow.ToString("yyyyMMdd") + "-" + newId;
+                string paymentMethod = price > 0 ? "VietQR" : "Miễn phí";
+                const string insertInvoiceSql = @"
+                    INSERT INTO Invoices (InvoiceCode, UserId, EventId, Amount, PaymentMethod, PaymentStatus, IssuedDate)
+                    VALUES (@InvoiceCode, @UserId, @EventId, @Amount, @PaymentMethod, 'Success', @IssuedDate);";
+                await conn.ExecuteAsync(insertInvoiceSql, new
+                {
+                    InvoiceCode = invoiceCode,
+                    UserId = registration.UserId,
+                    EventId = registration.EventId,
+                    Amount = price,
+                    PaymentMethod = paymentMethod,
+                    IssuedDate = DateTime.UtcNow
+                });
+            }
             return newId;
         }
 
@@ -73,8 +96,17 @@ namespace event_ticket.Repositories.Implementations
         }
         public async Task<bool> DeleteRegistrationAsync(int id)
         {
-            const string sql = "DELETE FROM EventRegistrations WHERE Id = @Id";
             using var conn = Connection;
+            // Get event details to delete invoice as well
+            const string getRegSql = "SELECT EventId, UserId FROM EventRegistrations WHERE Id = @Id";
+            var reg = await conn.QueryFirstOrDefaultAsync(getRegSql, new { Id = id });
+            if (reg != null)
+            {
+                const string deleteInvoiceSql = "DELETE FROM Invoices WHERE EventId = @EventId AND UserId = @UserId";
+                await conn.ExecuteAsync(deleteInvoiceSql, new { EventId = reg.EventId, UserId = reg.UserId });
+            }
+
+            const string sql = "DELETE FROM EventRegistrations WHERE Id = @Id";
             var rowsAffected = await conn.ExecuteAsync(sql, new { Id = id });
             return rowsAffected > 0;
         }

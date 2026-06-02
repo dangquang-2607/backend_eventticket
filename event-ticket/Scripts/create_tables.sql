@@ -171,3 +171,34 @@ BEGIN
     ALTER TABLE UserAccounts ADD IsProtected BIT NOT NULL DEFAULT 0;
     PRINT 'Đã thêm cột IsProtected vào bảng UserAccounts.';
 END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'UserFavorites')
+BEGIN
+    CREATE TABLE UserFavorites (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        UserId INT NOT NULL,
+        EventId INT NOT NULL,
+        CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT FK_UserFavorites_UserAccounts FOREIGN KEY (UserId) REFERENCES UserAccounts(Id),
+        CONSTRAINT FK_UserFavorites_Events FOREIGN KEY (EventId) REFERENCES Events(Id),
+        CONSTRAINT UQ_UserFavorites_UserEvent UNIQUE (UserId, EventId)
+    );
+    PRINT 'Đã tạo bảng UserFavorites.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Invoices')
+BEGIN
+    CREATE TABLE Invoices (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        InvoiceCode NVARCHAR(100) NOT NULL UNIQUE,
+        UserId INT NOT NULL,
+        EventId INT NOT NULL,
+        Amount DECIMAL(18,2) NOT NULL,
+        PaymentMethod NVARCHAR(100) NOT NULL,
+        PaymentStatus NVARCHAR(50) NOT NULL DEFAULT 'Success',
+        IssuedDate DATETIME NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT FK_Invoices_UserAccounts FOREIGN KEY (UserId) REFERENCES UserAccounts(Id),
+        CONSTRAINT FK_Invoices_Events FOREIGN KEY (EventId) REFERENCES Events(Id)
+    );
+    PRINT 'Đã tạo bảng Invoices.';
+END
