@@ -21,41 +21,57 @@ namespace event_ticket.Repositories.Implementations
         public async Task<int> AddRegistrationAsync(EventRegistration registration)
         {
             using var conn = Connection;
-            // Get event details first to get the ticket price
-            const string getPriceSql = "SELECT TicketPrice FROM Events WHERE Id = @EventId";
-            var price = await conn.ExecuteScalarAsync<decimal>(getPriceSql, new { EventId = registration.EventId });
-
-            const string sql = @"
-                INSERT INTO EventRegistrations (EventId, UserId, RegistrationDate)
-                VALUES (@EventId, @UserId, @RegistrationDate);
-                SELECT CAST(SCOPE_IDENTITY() as int);";
-
-            var newId = await conn.ExecuteScalarAsync<int>(sql, new
+            conn.Open();
+            using var transaction = conn.BeginTransaction();
+            try
             {
-                registration.EventId,
-                registration.UserId,
-                registration.RegistrationDate
-            });
+                // Bước 1: Lấy giá vé của sự kiện
+                const string getPriceSql = "SELECT TicketPrice FROM Events WHERE Id = @EventId";
+                var price = await conn.ExecuteScalarAsync<decimal>(getPriceSql,
+                    new { EventId = registration.EventId }, transaction);
 
-            if (newId > 0)
-            {
-                // Auto generate Invoice for user
-                string invoiceCode = "STK-" + DateTime.UtcNow.ToString("yyyyMMdd") + "-" + newId;
-                string paymentMethod = price > 0 ? "VietQR" : "Miễn phí";
-                const string insertInvoiceSql = @"
-                    INSERT INTO Invoices (InvoiceCode, UserId, EventId, Amount, PaymentMethod, PaymentStatus, IssuedDate)
-                    VALUES (@InvoiceCode, @UserId, @EventId, @Amount, @PaymentMethod, 'Success', @IssuedDate);";
-                await conn.ExecuteAsync(insertInvoiceSql, new
+                // Bước 2: Tạo đăng ký
+                const string insertRegSql = @"
+                    INSERT INTO EventRegistrations (EventId, UserId, RegistrationDate)
+                    VALUES (@EventId, @UserId, @RegistrationDate);
+                    SELECT CAST(SCOPE_IDENTITY() as int);";
+
+                var newId = await conn.ExecuteScalarAsync<int>(insertRegSql, new
                 {
-                    InvoiceCode = invoiceCode,
-                    UserId = registration.UserId,
-                    EventId = registration.EventId,
-                    Amount = price,
-                    PaymentMethod = paymentMethod,
-                    IssuedDate = DateTime.UtcNow
-                });
+                    registration.EventId,
+                    registration.UserId,
+                    registration.RegistrationDate
+                }, transaction);
+
+                if (newId > 0)
+                {
+                    // Bước 3: Tự động tạo hóa đơn
+                    string invoiceCode = "STK-" + DateTime.UtcNow.ToString("yyyyMMdd") + "-" + newId;
+                    string paymentMethod = price > 0 ? "VietQR" : "Miễn phí";
+
+                    const string insertInvoiceSql = @"
+                        INSERT INTO Invoices (InvoiceCode, UserId, EventId, Amount, PaymentMethod, PaymentStatus, IssuedDate)
+                        VALUES (@InvoiceCode, @UserId, @EventId, @Amount, @PaymentMethod, 'Success', @IssuedDate);";
+
+                    await conn.ExecuteAsync(insertInvoiceSql, new
+                    {
+                        InvoiceCode = invoiceCode,
+                        UserId = registration.UserId,
+                        EventId = registration.EventId,
+                        Amount = price,
+                        PaymentMethod = paymentMethod,
+                        IssuedDate = DateTime.UtcNow
+                    }, transaction);
+                }
+
+                transaction.Commit();
+                return newId;
             }
-            return newId;
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
         }
 
         public async Task<bool> IsUserRegisteredForEventAsync(int userId, int eventId)

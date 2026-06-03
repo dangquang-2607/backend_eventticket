@@ -22,7 +22,7 @@ var app = builder.Build();
 app.UseRouting();
 
 // Config Database
-string connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+string connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("DefaultConnection is not configured");
 var helper = new DatabaseHelper(connectionString);
 await helper.ExecuteSqlFileAsync(Path.Combine(AppContext.BaseDirectory, "Scripts", "create_tables.sql"));
 
@@ -97,6 +97,8 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
 }
 app.UseStaticFiles();
+
+app.MapControllers(); // Map API Controllers (e.g. InvoicesController, AuthController...)
 
 app.MapControllerRoute(
     name: "default",

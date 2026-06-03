@@ -73,7 +73,7 @@ namespace event_ticket.Services.Implementations
 
             var issuer = _configuration["JwtConfig:Issuer"];
             var audience = _configuration["JwtConfig:Audience"];
-            var key = _configuration["JwtConfig:Key"];
+            var key = _configuration["JwtConfig:Key"] ?? throw new InvalidOperationException("JwtConfig:Key is not configured");
             var tokenValidityMins = _configuration.GetValue<int>("JwtConfig:TokenValidityMins");
             var tokenExpiry = DateTime.UtcNow.AddMinutes(tokenValidityMins);
 

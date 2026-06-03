@@ -1,3 +1,4 @@
+using BCrypt.Net;
 using event_ticket.Models.DTOs.Users;
 using event_ticket.Repositories.Interfaces;
 using event_ticket.Services.Interfaces;
@@ -145,16 +146,29 @@ namespace event_ticket.Controllers.Users
                 return BadRequest("Không thể thay đổi mật khẩu của tài khoản được bảo vệ.");
             }
 
-            if (!ShaPasswordHasher.VerifyPassword(dto.CurrentPassword, userToUpdate.Salt, userToUpdate.PasswordHash))
+            // Hỗ trợ cả BCrypt (tài khoản mới) và SHA256 (tài khoản cũ)
+            bool isCurrentPasswordValid;
+            if (userToUpdate.PasswordHash.StartsWith("$2a$") ||
+                userToUpdate.PasswordHash.StartsWith("$2b$") ||
+                userToUpdate.PasswordHash.StartsWith("$2y$") ||
+                userToUpdate.PasswordHash.StartsWith("$2x$"))
+            {
+                isCurrentPasswordValid = BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, userToUpdate.PasswordHash);
+            }
+            else
+            {
+                isCurrentPasswordValid = ShaPasswordHasher.VerifyPassword(dto.CurrentPassword, userToUpdate.Salt, userToUpdate.PasswordHash);
+            }
+
+            if (!isCurrentPasswordValid)
             {
                 return BadRequest("Mật khẩu hiện tại không chính xác.");
             }
 
-            var newSalt = ShaPasswordHasher.GenerateSalt();
-            var newPasswordHash = ShaPasswordHasher.HashPassword(dto.NewPassword, newSalt);
-
+            // Lưu mật khẩu mới bằng BCrypt (đồng nhất với phương thức đăng ký)
+            var newPasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
             userToUpdate.PasswordHash = newPasswordHash;
-            userToUpdate.Salt = newSalt;
+            userToUpdate.Salt = "";
 
             var isUpdated = await _userRepository.UpdateUserAsync(userToUpdate);
             if (!isUpdated)

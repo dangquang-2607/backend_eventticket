@@ -50,7 +50,7 @@ namespace event_ticket.Configuration
                 {
                     ValidIssuer = configuration["JwtConfig:Issuer"],
                     ValidAudience = configuration["JwtConfig:Audience"],
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JwtConfig:Key"])),
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JwtConfig:Key"] ?? throw new InvalidOperationException("JwtConfig:Key is not configured"))),
                     ValidateIssuer = true,
                     ValidateAudience = true,
                     ValidateLifetime = true,

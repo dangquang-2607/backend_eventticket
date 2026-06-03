@@ -17,15 +17,18 @@ namespace event_ticket.Services.Implementations
         private readonly EmailSettings _emailSettings;
         private readonly IConfiguration _configuration;
         private readonly ITokenService _tokenService;
+        private readonly ILogger<EmailService> _logger;
 
         public EmailService(
             IOptions<EmailSettings> emailSettings,
             IConfiguration configuration,
-            ITokenService tokenService)
+            ITokenService tokenService,
+            ILogger<EmailService> logger)
         {
             _emailSettings = emailSettings.Value;
             _configuration = configuration;
             _tokenService = tokenService;
+            _logger = logger;
         }
 
         public async Task<bool> SendEventRegistrationEmailAsync(string recipientEmail, Event eventDetails, QrCodeContentDto qrCodeContent)
@@ -83,8 +86,8 @@ namespace event_ticket.Services.Implementations
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Lỗi khi gửi email: {ex.Message}");
-                Console.WriteLine($"StackTrace: {ex.StackTrace}");
+                _logger.LogError(ex, "Lỗi khi gửi email đăng ký sự kiện đến {RecipientEmail}. SmtpHost: {Host}:{Port}, Username: {User}",
+                    recipientEmail, _emailSettings.SmtpHost, _emailSettings.SmtpPort, _emailSettings.SmtpUsername);
                 return false;
             }
         }
@@ -136,8 +139,8 @@ namespace event_ticket.Services.Implementations
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Lỗi khi gửi email: {ex.Message}");
-                Console.WriteLine($"StackTrace: {ex.StackTrace}");
+                _logger.LogError(ex, "Lỗi khi gửi email đến {RecipientEmail}. SmtpHost: {Host}:{Port}, Username: {User}",
+                    recipientEmail, _emailSettings.SmtpHost, _emailSettings.SmtpPort, _emailSettings.SmtpUsername);
                 return false;
             }
         }
