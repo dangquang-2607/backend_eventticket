@@ -21,6 +21,7 @@ namespace event_ticket.Configuration
             services.AddScoped<ITicketTypeRepository, TicketTypeRepository>();
             services.AddScoped<IStatisticsRepository, StatisticsRepository>();
             services.AddTransient<IRegistrationRepository, RegistrationRepository>();
+            services.AddScoped<ICouponRepository, CouponRepository>();
 
             // Services
             services.AddScoped<JwtService>();

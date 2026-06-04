@@ -1,4 +1,7 @@
+using event_ticket.Models.DTOs.Registrations;
 using event_ticket.Models.Entities;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace event_ticket.Repositories.Interfaces
 {
@@ -9,5 +12,14 @@ namespace event_ticket.Repositories.Interfaces
         Task<EventRegistration?> GetRegistrationByIdAsync(int id);
         Task<bool> DeleteRegistrationAsync(int id);
         Task<IEnumerable<EventRegistration>> GetRegistrationsByEventIdAsync(int eventId);
+        Task<(bool Success, string Message, int? RegistrationId, int? InvoiceId, string? InvoiceCode)> ProcessCheckoutAsync(
+            int userId, 
+            int eventId, 
+            List<TicketSelectionDto> selectedTickets, 
+            int? couponId, 
+            decimal totalAmount, 
+            decimal discountAmount, 
+            decimal finalAmount);
+        Task<string?> GetInvoiceStatusAsync(int invoiceId);
     }
 }

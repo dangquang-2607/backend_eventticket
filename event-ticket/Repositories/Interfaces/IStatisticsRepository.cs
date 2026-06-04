@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using event_ticket.Models.DTOs.Statistics;
 
 namespace event_ticket.Repositories.Interfaces
@@ -6,5 +7,6 @@ namespace event_ticket.Repositories.Interfaces
     {
         Task<OverallRevenueDto> GetOverallRevenueAsync();
         Task<RevenueStatisticsDto?> GetEventRevenueAsync(int eventId);
+        Task<RevenueChartDto> GetRevenueChartDataAsync();
     }
 }

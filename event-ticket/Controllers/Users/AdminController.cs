@@ -396,6 +396,17 @@ namespace event_ticket.Controllers.Users
 
             return Ok(revenue);
         }
+
+        /// <summary>
+        /// Lấy thống kê chi tiết cho biểu đồ doanh thu
+        /// </summary>
+        [HttpGet("statistics/revenue-chart")]
+        [ProducesResponseType(typeof(RevenueChartDto), StatusCodes.Status200OK)]
+        public async Task<ActionResult<RevenueChartDto>> GetRevenueChartData()
+        {
+            var chartData = await _statisticsRepository.GetRevenueChartDataAsync();
+            return Ok(chartData);
+        }
     }
 }
 

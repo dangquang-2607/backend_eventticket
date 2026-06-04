@@ -6,7 +6,11 @@ using Microsoft.Data.SqlClient;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new event_ticket.Utilities.UtcDateTimeConverter());
+    });
 
 // Register application services (Repositories, Services, Settings)
 builder.Services.AddApplicationServices(builder.Configuration);
@@ -34,6 +38,24 @@ await using (var scope = app.Services.CreateAsyncScope())
     
     using var connection = new SqlConnection(connectionString);
     await connection.OpenAsync();
+    
+    // Clean up mangled TicketTypes names/descriptions from database if they exist
+    using (var cleanCmd = connection.CreateCommand())
+    {
+        cleanCmd.CommandText = @"
+            UPDATE TicketTypes
+            SET Name = CASE 
+                WHEN Name LIKE '%VIP%' THEN N'Vé VIP'
+                ELSE N'Vé thường'
+            END,
+            Description = CASE 
+                WHEN Name LIKE '%VIP%' THEN N'Vé tham gia hạng VIP với nhiều ưu đãi'
+                ELSE N'Vé tham gia hạng thường'
+            END
+            WHERE Name LIKE N'%Ã%' OR Name LIKE N'%Æ%' OR Name LIKE N'%Â%';
+        ";
+        await cleanCmd.ExecuteNonQueryAsync();
+    }
     
     if (adminUser == null)
     {

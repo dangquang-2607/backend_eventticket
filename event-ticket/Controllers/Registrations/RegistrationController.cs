@@ -78,6 +78,51 @@ namespace event_ticket.Controllers.Registrations
                 return NotFound("Không thể hủy đăng ký hoặc bạn không có quyền.");
             }
         }
+        [HttpPost("checkout")]
+        public async Task<IActionResult> Checkout([FromBody] CheckoutRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            var userEmailClaim = User.FindFirst(ClaimTypes.Email);
+
+            if (userIdClaim is null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
+
+            if (userEmailClaim is null || string.IsNullOrWhiteSpace(userEmailClaim.Value))
+            {
+                return Unauthorized("Không tìm thấy địa chỉ email của người dùng. Vui lòng đảm bảo hồ sơ của bạn có email.");
+            }
+
+            string recipientEmail = userEmailClaim.Value;
+            var response = await _registrationService.CheckoutAsync(userId, recipientEmail, request);
+
+            if (response.Success)
+            {
+                return Ok(response);
+            }
+            else
+            {
+                return BadRequest(new { Message = response.Message });
+            }
+        }
+
+        [HttpGet("invoices/status/{invoiceId:int}")]
+        public async Task<IActionResult> GetInvoiceStatus(int invoiceId)
+        {
+            var status = await _registrationService.GetInvoiceStatusAsync(invoiceId);
+            if (status == null)
+            {
+                return NotFound("Không tìm thấy hóa đơn này.");
+            }
+            return Ok(new { InvoiceId = invoiceId, PaymentStatus = status });
+        }
+
         [HttpPost("validate-qr")]
         [AllowAnonymous]
         public IActionResult ValidateEventQr([FromBody] ValidateQrRequest request)
@@ -101,7 +146,18 @@ namespace event_ticket.Controllers.Registrations
                 AttendeeEmail = qrContent.AttendeeEmail
             });
         }
+
+        [HttpGet("check/{eventId:int}")]
+        public async Task<IActionResult> CheckRegistration(int eventId)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim is null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
+
+            var isRegistered = await _registrationService.IsUserRegisteredForEventAsync(userId, eventId);
+            return Ok(new { IsRegistered = isRegistered });
+        }
     }
-
-
 }

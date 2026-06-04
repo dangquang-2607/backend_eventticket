@@ -89,29 +89,64 @@ namespace event_ticket.Repositories.Implementations
         }
         public async Task<int> CreateAsync(Event @event)
         {
-            const string sql = @"
-                INSERT INTO Events (Title, Description, Location, StartTime, EndTime, CreatedBy, CreatedAt, Status, MaxAttendees, TicketPrice, RegisteredCount, IsRegistrationOpen)
-                VALUES (@Title, @Description, @Location, @StartTime, @EndTime, @CreatedBy, @CreatedAt, @Status, @MaxAttendees, @TicketPrice, @RegisteredCount, @IsRegistrationOpen);
-                SELECT CAST(SCOPE_IDENTITY() as int)";
-
             using var conn = Connection;
-            var newId = await conn.ExecuteScalarAsync<int>(sql, new
+            conn.Open();
+            using var transaction = conn.BeginTransaction();
+            try
             {
-                @event.Title,
-                @event.Description,
-                @event.Location,
-                @event.StartTime,
-                @event.EndTime,
-                @event.CreatedBy,
-                CreatedAt = @event.CreatedAt == default ? DateTime.UtcNow : @event.CreatedAt,
-                @event.Status,
-                @event.MaxAttendees,
-                @event.TicketPrice,
-                @event.RegisteredCount,
-                @event.IsRegistrationOpen
-            });
+                const string insertEventSql = @"
+                    INSERT INTO Events (Title, Description, Location, StartTime, EndTime, CreatedBy, CreatedAt, Status, MaxAttendees, TicketPrice, RegisteredCount, IsRegistrationOpen)
+                    VALUES (@Title, @Description, @Location, @StartTime, @EndTime, @CreatedBy, @CreatedAt, @Status, @MaxAttendees, @TicketPrice, @RegisteredCount, @IsRegistrationOpen);
+                    SELECT CAST(SCOPE_IDENTITY() as int)";
 
-            return newId;
+                var newId = await conn.ExecuteScalarAsync<int>(insertEventSql, new
+                {
+                    @event.Title,
+                    @event.Description,
+                    @event.Location,
+                    @event.StartTime,
+                    @event.EndTime,
+                    @event.CreatedBy,
+                    CreatedAt = @event.CreatedAt == default ? DateTime.UtcNow : @event.CreatedAt,
+                    @event.Status,
+                    @event.MaxAttendees,
+                    @event.TicketPrice,
+                    @event.RegisteredCount,
+                    @event.IsRegistrationOpen
+                }, transaction);
+
+                // Insert default TicketTypes: Vé thường and Vé VIP
+                const string insertTicketTypesSql = @"
+                    INSERT INTO TicketTypes (Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt)
+                    VALUES (@RegularName, @RegularDesc, @RegularPrice, @Quantity, 0, @EventId, @CreatedAt);
+
+                    INSERT INTO TicketTypes (Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt)
+                    VALUES (@VipName, @VipDesc, @VipPrice, @Quantity, 0, @EventId, @CreatedAt);";
+
+                var regularPrice = @event.TicketPrice;
+                var vipPrice = Math.Round(@event.TicketPrice * 1.5m, 2);
+
+                await conn.ExecuteAsync(insertTicketTypesSql, new
+                {
+                    EventId = newId,
+                    RegularName = "Vé thường",
+                    RegularDesc = "Vé tham gia hạng thường",
+                    RegularPrice = regularPrice,
+                    VipName = "Vé VIP",
+                    VipDesc = "Vé tham gia hạng VIP với nhiều ưu đãi",
+                    VipPrice = vipPrice,
+                    Quantity = @event.MaxAttendees,
+                    CreatedAt = DateTime.UtcNow
+                }, transaction);
+
+                transaction.Commit();
+                return newId;
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
         }
         public async Task<bool> UpdateAsync(Event @event)
         {
