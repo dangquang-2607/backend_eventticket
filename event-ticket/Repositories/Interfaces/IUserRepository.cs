@@ -25,5 +25,6 @@ namespace event_ticket.Repositories.Interfaces
         Task<bool> LockUserAsync(int userId);
         Task<bool> UnlockUserAsync(int userId);
         Task<bool> DeleteUserAsync(int userId);
+        Task<bool> UpdateLastLoginDateAsync(int userId);
     }
 }

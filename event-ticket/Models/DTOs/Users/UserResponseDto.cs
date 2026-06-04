@@ -10,5 +10,6 @@ namespace event_ticket.Models.DTOs.Users
         public DateTime CreatedAt { get; set; }
         public DateTime? LockedAt { get; set; }
         public bool IsProtected { get; set; }
+        public DateTime? LastLoginDate { get; set; }
     }
 }

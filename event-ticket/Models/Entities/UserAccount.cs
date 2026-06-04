@@ -1,4 +1,4 @@
-﻿using event_ticket.Models.Entities;
+using event_ticket.Models.Entities;
 using System;
 using System.ComponentModel.DataAnnotations;
 
@@ -37,6 +37,8 @@ namespace event_ticket.Models.Entities
         public DateTime? LockedAt { get; set; }
 
         public bool IsProtected { get; set; } = false;
+
+        public DateTime? LastLoginDate { get; set; }
     }
 
 }

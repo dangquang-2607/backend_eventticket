@@ -23,7 +23,7 @@ namespace event_ticket.Repositories.Implementations
         {
             using var connection = CreateConnection();
             var sql = @"
-                SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, IsLocked, LockedAt, IsProtected
+                SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, IsLocked, LockedAt, IsProtected, LastLoginDate
                 FROM UserAccounts
                 WHERE UserName = @UserName";
             return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { UserName = userName });
@@ -32,7 +32,7 @@ namespace event_ticket.Repositories.Implementations
         public async Task<UserAccount?> GetUserByIdAsync(int id)
         {
             using var connection = CreateConnection();
-            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, PendingEmail, EmailChangeToken, IsLocked, LockedAt, IsProtected FROM UserAccounts WHERE Id = @Id";
+            var sql = "SELECT Id, UserName, PasswordHash, Salt, Role, Email, CreatedAt, PendingEmail, EmailChangeToken, IsLocked, LockedAt, IsProtected, LastLoginDate FROM UserAccounts WHERE Id = @Id";
             return await connection.QueryFirstOrDefaultAsync<UserAccount>(sql, new { Id = id });
         }
 
@@ -132,12 +132,27 @@ namespace event_ticket.Repositories.Implementations
         {
             using var connection = CreateConnection();
             var sql = @"
-                SELECT Id, UserName, Email, Role, CreatedAt, IsLocked, LockedAt, IsProtected
+                SELECT Id, UserName, Email, Role, CreatedAt, IsLocked, LockedAt, IsProtected, LastLoginDate
                 FROM UserAccounts
                 WHERE Role = 'user'
                 ORDER BY CreatedAt DESC";
             var result = await connection.QueryAsync<UserAccount>(sql);
             return result.ToList();
+        }
+
+        public async Task<bool> UpdateLastLoginDateAsync(int userId)
+        {
+            using var connection = CreateConnection();
+            var sql = @"
+                UPDATE UserAccounts
+                SET LastLoginDate = @LastLoginDate
+                WHERE Id = @UserId";
+            var affected = await connection.ExecuteAsync(sql, new
+            {
+                UserId = userId,
+                LastLoginDate = DateTime.UtcNow
+            });
+            return affected > 0;
         }
 
         public async Task<bool> LockUserAsync(int userId)
@@ -212,7 +227,7 @@ namespace event_ticket.Repositories.Implementations
             parameters.Add("Limit", limit);
 
             var dataSql = $@"
-                SELECT Id, UserName, Email, Role, CreatedAt, IsLocked, LockedAt, IsProtected
+                SELECT Id, UserName, Email, Role, CreatedAt, IsLocked, LockedAt, IsProtected, LastLoginDate
                 FROM UserAccounts
                 {where}
                 ORDER BY CreatedAt DESC

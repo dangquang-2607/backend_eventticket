@@ -91,40 +91,119 @@ namespace event_ticket.Controllers.Users
 
             return StatusCode(500, "Không thể gửi email xác nhận. Vui lòng thử lại.");
         }
+        [AllowAnonymous]
         [HttpGet("email/confirm-change")]
         public async Task<IActionResult> ConfirmEmailChange([FromQuery] string token)
         {
             if (string.IsNullOrEmpty(token))
             {
-                return BadRequest("Token không được để trống.");
+                return Content(BuildResultHtml(false, "Token không được để trống."), "text/html");
             }
 
             var tokenData = _tokenService.ValidateEmailChangeToken(token);
 
             if (tokenData.userId == null || string.IsNullOrEmpty(tokenData.newEmail))
             {
-                return BadRequest("Token không hợp lệ hoặc đã hết hạn.");
+                return Content(BuildResultHtml(false, "Token không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu thay đổi email lại."), "text/html");
             }
 
             var user = await _userRepository.GetUserByIdAsync(tokenData.userId.Value);
             if (user == null)
             {
-                return NotFound("Người dùng không tồn tại.");
+                return Content(BuildResultHtml(false, "Người dùng không tồn tại."), "text/html");
             }
 
             if (user.EmailChangeToken != token || user.PendingEmail != tokenData.newEmail)
             {
-                return BadRequest("Yêu cầu xác nhận không hợp lệ hoặc đã bị thay đổi.");
+                return Content(BuildResultHtml(false, "Yêu cầu xác nhận không hợp lệ hoặc đã bị thay đổi."), "text/html");
             }
 
             var isUpdated = await _userRepository.ConfirmEmailChangeAsync(user.Id, token);
 
             if (!isUpdated)
             {
-                return StatusCode(500, "Không thể xác nhận thay đổi email. Vui lòng thử lại.");
+                return Content(BuildResultHtml(false, "Không thể xác nhận thay đổi email. Vui lòng thử lại."), "text/html");
             }
 
-            return Ok(new { message = "Địa chỉ email đã được cập nhật thành công." });
+            return Content(BuildResultHtml(true, $"Địa chỉ email của bạn đã được cập nhật thành <strong>{tokenData.newEmail}</strong>. Bạn có thể quay lại ứng dụng."), "text/html");
+        }
+
+        private static string BuildResultHtml(bool success, string message)
+        {
+            var icon = success ? "✅" : "❌";
+            var title = success ? "Xác nhận thành công" : "Xác nhận thất bại";
+            var color = success ? "#10b981" : "#ef4444";
+            var bgColor = success ? "#d1fae5" : "#fee2e2";
+
+            return
+                "<!DOCTYPE html>" +
+                "<html lang=\"vi\">" +
+                "<head>" +
+                "<meta charset=\"UTF-8\">" +
+                "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">" +
+                $"<title>{title}</title>" +
+                "<style>" +
+                "* { margin: 0; padding: 0; box-sizing: border-box; }" +
+                "body {" +
+                "  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;" +
+                "  background: linear-gradient(135deg, #1e1e2e 0%, #2d2d44 100%);" +
+                "  min-height: 100vh;" +
+                "  display: flex;" +
+                "  align-items: center;" +
+                "  justify-content: center;" +
+                "  padding: 20px;" +
+                "}" +
+                ".card {" +
+                "  background: #ffffff;" +
+                "  border-radius: 20px;" +
+                "  padding: 48px 40px;" +
+                "  max-width: 480px;" +
+                "  width: 100%;" +
+                "  text-align: center;" +
+                "  box-shadow: 0 25px 60px rgba(0,0,0,0.3);" +
+                "}" +
+                ".icon-wrap {" +
+                "  width: 80px;" +
+                "  height: 80px;" +
+                "  border-radius: 50%;" +
+                $"  background: {bgColor};" +
+                "  display: flex;" +
+                "  align-items: center;" +
+                "  justify-content: center;" +
+                "  margin: 0 auto 24px;" +
+                "  font-size: 36px;" +
+                "}" +
+                "h1 {" +
+                "  font-size: 24px;" +
+                "  font-weight: 700;" +
+                $"  color: {color};" +
+                "  margin-bottom: 16px;" +
+                "}" +
+                "p {" +
+                "  font-size: 15px;" +
+                "  color: #6b7280;" +
+                "  line-height: 1.6;" +
+                "}" +
+                "p strong {" +
+                "  color: #111827;" +
+                "  font-weight: 600;" +
+                "}" +
+                ".footer {" +
+                "  margin-top: 32px;" +
+                "  font-size: 13px;" +
+                "  color: #9ca3af;" +
+                "}" +
+                "</style>" +
+                "</head>" +
+                "<body>" +
+                "<div class=\"card\">" +
+                $"<div class=\"icon-wrap\">{icon}</div>" +
+                $"<h1>{title}</h1>" +
+                $"<p>{message}</p>" +
+                "<div class=\"footer\">Event Ticket &mdash; Ứng dụng đặt vé sự kiện</div>" +
+                "</div>" +
+                "</body>" +
+                "</html>";
         }
         [HttpPut("password")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)

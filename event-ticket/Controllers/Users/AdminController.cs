@@ -78,7 +78,8 @@ namespace event_ticket.Controllers.Users
                 IsLocked = u.IsLocked,
                 CreatedAt = u.CreatedAt,
                 LockedAt = u.LockedAt,
-                IsProtected = u.IsProtected
+                IsProtected = u.IsProtected,
+                LastLoginDate = u.LastLoginDate
             }).ToList();
 
             return Ok(new PagedResult<UserResponseDto>
@@ -117,6 +118,7 @@ namespace event_ticket.Controllers.Users
                 CreatedAt = user.CreatedAt,
                 LockedAt = user.LockedAt,
                 IsProtected = user.IsProtected,
+                LastLoginDate = user.LastLoginDate,
                 TotalEventsAttended = total
             });
         }
@@ -166,7 +168,8 @@ namespace event_ticket.Controllers.Users
                 IsLocked = created.IsLocked,
                 CreatedAt = created.CreatedAt,
                 LockedAt = created.LockedAt,
-                IsProtected = created.IsProtected
+                IsProtected = created.IsProtected,
+                LastLoginDate = created.LastLoginDate
             };
 
             return CreatedAtAction(nameof(GetUserById), new { id = newId }, userDto);
@@ -233,7 +236,8 @@ namespace event_ticket.Controllers.Users
                 IsLocked = updated.IsLocked,
                 CreatedAt = updated.CreatedAt,
                 LockedAt = updated.LockedAt,
-                IsProtected = updated.IsProtected
+                IsProtected = updated.IsProtected,
+                LastLoginDate = updated.LastLoginDate
             });
         }
 

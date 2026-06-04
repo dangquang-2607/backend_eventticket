@@ -71,6 +71,9 @@ namespace event_ticket.Services.Implementations
 
             _logger.LogInformation($"User {request.UserName} authenticated successfully");
 
+            // Cập nhật thời gian đăng nhập cuối
+            await _userRepository.UpdateLastLoginDateAsync(userAccount.Id);
+
             var issuer = _configuration["JwtConfig:Issuer"];
             var audience = _configuration["JwtConfig:Audience"];
             var key = _configuration["JwtConfig:Key"] ?? throw new InvalidOperationException("JwtConfig:Key is not configured");
