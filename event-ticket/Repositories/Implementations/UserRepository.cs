@@ -317,7 +317,17 @@ namespace event_ticket.Repositories.Implementations
                     e.StartTime AS EventStartTime,
                     e.EndTime AS EventEndTime,
                     e.Status AS EventStatus,
-                    er.RegistrationDate
+                    er.RegistrationDate,
+                    er.FirstName,
+                    er.LastName,
+                    er.PhoneNumber,
+                    er.ContactEmail,
+                    er.IdentityCard,
+                    er.Nationality,
+                    er.Country,
+                    er.City,
+                    er.Gender,
+                    er.BirthDate
                 FROM EventRegistrations er
                 INNER JOIN Events e ON er.EventId = e.Id
                 WHERE er.UserId = @UserId
@@ -351,7 +361,17 @@ namespace event_ticket.Repositories.Implementations
                     e.StartTime AS EventStartTime,
                     e.EndTime AS EventEndTime,
                     e.Status AS EventStatus,
-                    er.RegistrationDate
+                    er.RegistrationDate,
+                    er.FirstName,
+                    er.LastName,
+                    er.PhoneNumber,
+                    er.ContactEmail,
+                    er.IdentityCard,
+                    er.Nationality,
+                    er.Country,
+                    er.City,
+                    er.Gender,
+                    er.BirthDate
                 FROM EventRegistrations er
                 INNER JOIN Events e ON er.EventId = e.Id
                 WHERE er.UserId = @UserId

@@ -9,13 +9,13 @@ namespace event_ticket.Repositories.Interfaces
     {
         Task<int> AddRegistrationAsync(EventRegistration registration);
         Task<bool> IsUserRegisteredForEventAsync(int userId, int eventId);
+        Task<int?> GetRegistrationIdAsync(int userId, int eventId);
         Task<EventRegistration?> GetRegistrationByIdAsync(int id);
         Task<bool> DeleteRegistrationAsync(int id);
         Task<IEnumerable<EventRegistration>> GetRegistrationsByEventIdAsync(int eventId);
         Task<(bool Success, string Message, int? RegistrationId, int? InvoiceId, string? InvoiceCode)> ProcessCheckoutAsync(
             int userId, 
-            int eventId, 
-            List<TicketSelectionDto> selectedTickets, 
+            CheckoutRequest request,
             int? couponId, 
             decimal totalAmount, 
             decimal discountAmount, 

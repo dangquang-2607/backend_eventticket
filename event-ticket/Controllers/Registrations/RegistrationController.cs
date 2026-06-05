@@ -58,9 +58,9 @@ namespace event_ticket.Controllers.Registrations
                 return BadRequest(new { Message = message });
             }
         }
-        [HttpDelete("cancel-registration/{id}")]
+        [HttpPost("cancel-registration/{eventId}")]
         [Authorize]
-        public async Task<IActionResult> CancelRegistration(int id)
+        public async Task<IActionResult> CancelRegistration(int eventId)
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             if (userIdClaim is null || !int.TryParse(userIdClaim.Value, out int userId))
@@ -68,14 +68,20 @@ namespace event_ticket.Controllers.Registrations
                 return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
             }
 
-            var success = await _registrationService.CancelRegistrationAsync(id, userId);
+            var registrationId = await _registrationService.GetRegistrationIdAsync(userId, eventId);
+            if (registrationId == null)
+            {
+                return NotFound("Không tìm thấy đăng ký hoặc bạn không có quyền hủy.");
+            }
+
+            var success = await _registrationService.CancelRegistrationAsync(registrationId.Value, userId);
             if (success)
             {
-                return NoContent();
+                return Ok(new { Message = "Hủy đăng ký thành công" });
             }
             else
             {
-                return NotFound("Không thể hủy đăng ký hoặc bạn không có quyền.");
+                return BadRequest("Không thể hủy đăng ký.");
             }
         }
         [HttpPost("checkout")]
@@ -157,7 +163,11 @@ namespace event_ticket.Controllers.Registrations
             }
 
             var isRegistered = await _registrationService.IsUserRegisteredForEventAsync(userId, eventId);
-            return Ok(new { IsRegistered = isRegistered });
+            int? registrationId = isRegistered
+                ? await _registrationService.GetRegistrationIdAsync(userId, eventId)
+                : null;
+
+            return Ok(new { IsRegistered = isRegistered, RegistrationId = registrationId });
         }
     }
 }

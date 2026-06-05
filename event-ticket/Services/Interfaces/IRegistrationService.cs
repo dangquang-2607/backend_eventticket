@@ -10,5 +10,6 @@ namespace event_ticket.Services.Interfaces
         Task<CheckoutResponse> CheckoutAsync(int userId, string userEmail, CheckoutRequest request);
         Task<string?> GetInvoiceStatusAsync(int invoiceId);
         Task<bool> IsUserRegisteredForEventAsync(int userId, int eventId);
+        Task<int?> GetRegistrationIdAsync(int userId, int eventId);
     }
 }

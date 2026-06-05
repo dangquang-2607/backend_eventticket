@@ -202,3 +202,19 @@ BEGIN
     );
     PRINT 'Đã tạo bảng Invoices.';
 END
+
+-- Thêm thông tin người tham dự
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('EventRegistrations') AND name = 'FirstName')
+BEGIN
+    ALTER TABLE EventRegistrations ADD FirstName NVARCHAR(100) NULL;
+    ALTER TABLE EventRegistrations ADD LastName NVARCHAR(100) NULL;
+    ALTER TABLE EventRegistrations ADD PhoneNumber NVARCHAR(20) NULL;
+    ALTER TABLE EventRegistrations ADD ContactEmail NVARCHAR(255) NULL;
+    ALTER TABLE EventRegistrations ADD IdentityCard NVARCHAR(50) NULL;
+    ALTER TABLE EventRegistrations ADD Nationality NVARCHAR(100) NULL;
+    ALTER TABLE EventRegistrations ADD Country NVARCHAR(100) NULL;
+    ALTER TABLE EventRegistrations ADD City NVARCHAR(100) NULL;
+    ALTER TABLE EventRegistrations ADD Gender NVARCHAR(20) NULL;
+    ALTER TABLE EventRegistrations ADD BirthDate DATETIME NULL;
+    PRINT 'Đã thêm các cột thông tin người tham dự vào EventRegistrations.';
+END

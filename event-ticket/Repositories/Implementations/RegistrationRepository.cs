@@ -95,6 +95,18 @@ namespace event_ticket.Repositories.Implementations
             var count = await conn.ExecuteScalarAsync<int>(sql, new { UserId = userId, EventId = eventId });
             return count > 0;
         }
+
+        public async Task<int?> GetRegistrationIdAsync(int userId, int eventId)
+        {
+            const string sql = @"
+                SELECT TOP 1 Id
+                FROM EventRegistrations
+                WHERE UserId = @UserId AND EventId = @EventId";
+            using var conn = Connection;
+            var id = await conn.ExecuteScalarAsync<int?>(sql, new { UserId = userId, EventId = eventId });
+            return id;
+        }
+
         public async Task<EventRegistration?> GetRegistrationByIdAsync(int id)
         {
             const string sql = @"
@@ -208,8 +220,7 @@ namespace event_ticket.Repositories.Implementations
 
         public async Task<(bool Success, string Message, int? RegistrationId, int? InvoiceId, string? InvoiceCode)> ProcessCheckoutAsync(
             int userId, 
-            int eventId, 
-            List<TicketSelectionDto> selectedTickets, 
+            CheckoutRequest request,
             int? couponId, 
             decimal totalAmount, 
             decimal discountAmount, 
@@ -220,6 +231,9 @@ namespace event_ticket.Repositories.Implementations
             using var transaction = conn.BeginTransaction();
             try
             {
+                int eventId = request.EventId;
+                var selectedTickets = request.Tickets;
+
                 // 1. Kiểm tra tồn kho của từng loại vé và lấy giá bán thực tế của loại vé
                 var validatedTickets = new List<(int TicketTypeId, int Quantity, decimal Price)>();
                 int totalQuantity = 0;
@@ -257,16 +271,26 @@ namespace event_ticket.Repositories.Implementations
 
                 // 3. Tạo đăng ký EventRegistration chung
                 const string insertRegSql = @"
-                    INSERT INTO EventRegistrations (EventId, UserId, RegistrationDate, Quantity, Status)
-                    VALUES (@EventId, @UserId, @RegistrationDate, @Quantity, 'Registered');
+                    INSERT INTO EventRegistrations (EventId, UserId, RegistrationDate, Quantity, Status, FirstName, LastName, PhoneNumber, ContactEmail, IdentityCard, Nationality, Country, City, Gender, BirthDate)
+                    VALUES (@EventId, @UserId, @RegistrationDate, @Quantity, 'Registered', @FirstName, @LastName, @PhoneNumber, @ContactEmail, @IdentityCard, @Nationality, @Country, @City, @Gender, @BirthDate);
                     SELECT CAST(SCOPE_IDENTITY() as int);";
 
                 var registrationId = await conn.ExecuteScalarAsync<int>(insertRegSql, new
                 {
-                    EventId = eventId,
+                    EventId = request.EventId,
                     UserId = userId,
                     RegistrationDate = DateTime.UtcNow,
-                    Quantity = totalQuantity
+                    Quantity = totalQuantity,
+                    FirstName = request.FirstName,
+                    LastName = request.LastName,
+                    PhoneNumber = request.PhoneNumber,
+                    ContactEmail = request.ContactEmail,
+                    IdentityCard = request.IdentityCard,
+                    Nationality = request.Nationality,
+                    Country = request.Country,
+                    City = request.City,
+                    Gender = request.Gender,
+                    BirthDate = request.BirthDate
                 }, transaction);
 
                 if (registrationId <= 0)

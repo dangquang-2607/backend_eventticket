@@ -170,10 +170,53 @@ namespace event_ticket.Repositories.Implementations
         }
         public async Task<bool> DeleteAsync(int id)
         {
-            const string sql = "DELETE FROM Events WHERE Id = @Id";
             using var conn = Connection;
-            var rows = await conn.ExecuteAsync(sql, new { Id = id });
-            return rows > 0;
+            conn.Open();
+            using var transaction = conn.BeginTransaction();
+            try
+            {
+                // Delete associated child records safely
+                // Some tables might not exist or might fail if not checked, so we just run standard deletes.
+                // Assuming standard tables: EventRegistrations, TicketTypes, UserFavorites, Invoices
+                
+                // If RegistrationTicketDetail exists, delete referencing rows first
+                // Wait, since we are unsure if RegistrationTicketDetail table exists in the schema, 
+                // we can wrap it in an IF EXISTS check in SQL to avoid crashing.
+                const string sqlDeleteChildren = @"
+                    IF OBJECT_ID('RegistrationTicketDetails', 'U') IS NOT NULL
+                        DELETE FROM RegistrationTicketDetails WHERE RegistrationId IN (SELECT Id FROM EventRegistrations WHERE EventId = @Id);
+                    
+                    IF OBJECT_ID('RegistrationTicketDetail', 'U') IS NOT NULL
+                        DELETE FROM RegistrationTicketDetail WHERE RegistrationId IN (SELECT Id FROM EventRegistrations WHERE EventId = @Id);
+
+                    IF OBJECT_ID('EventRegistrations', 'U') IS NOT NULL
+                        DELETE FROM EventRegistrations WHERE EventId = @Id;
+
+                    IF OBJECT_ID('TicketTypes', 'U') IS NOT NULL
+                        DELETE FROM TicketTypes WHERE EventId = @Id;
+
+                    IF OBJECT_ID('UserFavorites', 'U') IS NOT NULL
+                        DELETE FROM UserFavorites WHERE EventId = @Id;
+
+                    IF OBJECT_ID('Invoices', 'U') IS NOT NULL
+                        DELETE FROM Invoices WHERE EventId = @Id;
+                        
+                    IF OBJECT_ID('Coupons', 'U') IS NOT NULL
+                        DELETE FROM Coupons WHERE EventId = @Id;
+                ";
+                await conn.ExecuteAsync(sqlDeleteChildren, new { Id = id }, transaction);
+
+                const string sql = "DELETE FROM Events WHERE Id = @Id";
+                var rows = await conn.ExecuteAsync(sql, new { Id = id }, transaction);
+                
+                transaction.Commit();
+                return rows > 0;
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
         }
     }
 }

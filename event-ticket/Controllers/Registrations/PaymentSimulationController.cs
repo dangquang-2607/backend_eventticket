@@ -93,19 +93,19 @@ namespace event_ticket.Controllers.Registrations
                 transaction.Commit();
 
                 // 4. Gửi email xác nhận kèm vé QR
-                var eventDetails = await _eventRepository.GetByIdAsync(invoice.EventId);
-                var userAccount = await _userRepository.GetUserByIdAsync(invoice.UserId);
+                var eventDetails = await _eventRepository.GetByIdAsync((int)invoice.EventId);
+                var userAccount = await _userRepository.GetUserByIdAsync((int)invoice.UserId);
                 
                 if (eventDetails != null && userAccount != null)
                 {
                     var qrCodeContent = new QrCodeContentDto
                     {
-                        EventName = eventDetails.Title,
-                        AttendeeName = userAccount.UserName,
-                        AttendeeEmail = userAccount.Email
+                        EventName = eventDetails!.Title,
+                        AttendeeName = userAccount!.UserName,
+                        AttendeeEmail = userAccount!.Email
                     };
 
-                    await _emailService.SendEventRegistrationEmailAsync(userAccount.Email, eventDetails, qrCodeContent);
+                    await _emailService.SendEventRegistrationEmailAsync(userAccount.Email ?? "", eventDetails, qrCodeContent);
                 }
 
                 return Ok(new { Message = "Thanh toán giả lập thành công, hóa đơn đã được cập nhật và email vé đã được gửi.", Success = true });

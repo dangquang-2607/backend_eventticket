@@ -156,8 +156,7 @@ namespace event_ticket.Services.Implementations
             // 3. Thực hiện checkout qua repository
             var (success, message, regId, invoiceId, invoiceCode) = await _registrationRepository.ProcessCheckoutAsync(
                 userId,
-                request.EventId,
-                request.Tickets,
+                request,
                 couponId,
                 subtotal,
                 discountAmount,
@@ -216,6 +215,11 @@ namespace event_ticket.Services.Implementations
         public async Task<bool> IsUserRegisteredForEventAsync(int userId, int eventId)
         {
             return await _registrationRepository.IsUserRegisteredForEventAsync(userId, eventId);
+        }
+
+        public async Task<int?> GetRegistrationIdAsync(int userId, int eventId)
+        {
+            return await _registrationRepository.GetRegistrationIdAsync(userId, eventId);
         }
     }
 }
