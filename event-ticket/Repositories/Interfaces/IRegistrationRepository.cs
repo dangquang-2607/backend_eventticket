@@ -21,5 +21,6 @@ namespace event_ticket.Repositories.Interfaces
             decimal discountAmount, 
             decimal finalAmount);
         Task<string?> GetInvoiceStatusAsync(int invoiceId);
+        Task<bool> UpdateRegistrationInfoAsync(int registrationId, int userId, UpdateRegistrationInfoDto dto);
     }
 }

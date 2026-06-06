@@ -27,7 +27,7 @@ namespace event_ticket.Controllers.Events
                 return BadRequest(ModelState);
             }
 
-            var coupon = await _couponRepository.GetByCodeAsync(request.Code.Trim());
+            var coupon = await _couponRepository.GetByCodeAsync(request.Code.Trim().ToUpper());
             if (coupon == null)
             {
                 return Ok(new CouponValidationResponse
@@ -38,7 +38,7 @@ namespace event_ticket.Controllers.Events
                 });
             }
 
-            if (!coupon.IsActive || coupon.StartDate > DateTime.UtcNow || coupon.EndDate < DateTime.UtcNow)
+            if (!coupon.IsActive || coupon.StartDate > DateTime.Now || coupon.EndDate < DateTime.Now)
             {
                 return Ok(new CouponValidationResponse
                 {
@@ -141,16 +141,16 @@ namespace event_ticket.Controllers.Events
 
             try
             {
-                var existing = await _couponRepository.GetByCodeAsync(coupon.Code.Trim());
+                var existing = await _couponRepository.GetByCodeAsync(coupon.Code.Trim().ToUpper());
                 if (existing != null)
                 {
                     return Conflict(new { Message = "Mã giảm giá này đã tồn tại." });
                 }
 
                 coupon.Code = coupon.Code.Trim().ToUpper();
-                coupon.CreatedAt = DateTime.UtcNow;
-                if (coupon.StartDate.Kind == DateTimeKind.Unspecified) coupon.StartDate = DateTime.SpecifyKind(coupon.StartDate, DateTimeKind.Utc);
-                if (coupon.EndDate.Kind == DateTimeKind.Unspecified) coupon.EndDate = DateTime.SpecifyKind(coupon.EndDate, DateTimeKind.Utc);
+                coupon.CreatedAt = DateTime.Now;
+                if (coupon.StartDate.Kind == DateTimeKind.Unspecified) coupon.StartDate = DateTime.SpecifyKind(coupon.StartDate, DateTimeKind.Local);
+                if (coupon.EndDate.Kind == DateTimeKind.Unspecified) coupon.EndDate = DateTime.SpecifyKind(coupon.EndDate, DateTimeKind.Local);
 
                 var newId = await _couponRepository.CreateAsync(coupon);
                 coupon.Id = newId;
@@ -181,7 +181,7 @@ namespace event_ticket.Controllers.Events
 
                 if (!existing.Code.Equals(coupon.Code.Trim(), StringComparison.OrdinalIgnoreCase))
                 {
-                    var duplicate = await _couponRepository.GetByCodeAsync(coupon.Code.Trim());
+                    var duplicate = await _couponRepository.GetByCodeAsync(coupon.Code.Trim().ToUpper());
                     if (duplicate != null)
                     {
                         return Conflict(new { Message = "Mã giảm giá này đã tồn tại." });

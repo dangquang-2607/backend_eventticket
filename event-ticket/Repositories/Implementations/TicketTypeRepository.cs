@@ -22,7 +22,7 @@ namespace event_ticket.Repositories.Implementations
         {
             using var connection = CreateConnection();
             var sql = @"
-                SELECT Id, Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt, UpdatedAt
+                SELECT Id, Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt, UpdatedAt, StartSaleDate, EndSaleDate, IsActive
                 FROM TicketTypes
                 WHERE EventId = @EventId
                 ORDER BY CreatedAt DESC";
@@ -34,7 +34,7 @@ namespace event_ticket.Repositories.Implementations
         {
             using var connection = CreateConnection();
             var sql = @"
-                SELECT Id, Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt, UpdatedAt
+                SELECT Id, Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt, UpdatedAt, StartSaleDate, EndSaleDate, IsActive
                 FROM TicketTypes
                 WHERE Id = @Id";
             return await connection.QueryFirstOrDefaultAsync<TicketType>(sql, new { Id = id });
@@ -44,8 +44,8 @@ namespace event_ticket.Repositories.Implementations
         {
             using var connection = CreateConnection();
             var sql = @"
-                INSERT INTO TicketTypes (Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt)
-                VALUES (@Name, @Description, @Price, @Quantity, @QuantitySold, @EventId, @CreatedAt);
+                INSERT INTO TicketTypes (Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt, StartSaleDate, EndSaleDate, IsActive)
+                VALUES (@Name, @Description, @Price, @Quantity, @QuantitySold, @EventId, @CreatedAt, @StartSaleDate, @EndSaleDate, @IsActive);
                 SELECT CAST(SCOPE_IDENTITY() as int);";
             
             var id = await connection.ExecuteScalarAsync<int>(sql, new
@@ -56,7 +56,10 @@ namespace event_ticket.Repositories.Implementations
                 ticketType.Quantity,
                 ticketType.QuantitySold,
                 ticketType.EventId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                ticketType.StartSaleDate,
+                ticketType.EndSaleDate,
+                ticketType.IsActive
             });
             return id;
         }
@@ -71,7 +74,10 @@ namespace event_ticket.Repositories.Implementations
                     Price = @Price,
                     Quantity = @Quantity,
                     QuantitySold = @QuantitySold,
-                    UpdatedAt = @UpdatedAt
+                    UpdatedAt = @UpdatedAt,
+                    StartSaleDate = @StartSaleDate,
+                    EndSaleDate = @EndSaleDate,
+                    IsActive = @IsActive
                 WHERE Id = @Id";
             
             var affectedRows = await connection.ExecuteAsync(sql, new
@@ -82,6 +88,9 @@ namespace event_ticket.Repositories.Implementations
                 ticketType.Quantity,
                 ticketType.QuantitySold,
                 UpdatedAt = DateTime.UtcNow,
+                ticketType.StartSaleDate,
+                ticketType.EndSaleDate,
+                ticketType.IsActive,
                 ticketType.Id
             });
             return affectedRows > 0;
@@ -99,7 +108,7 @@ namespace event_ticket.Repositories.Implementations
         {
             using var connection = CreateConnection();
             var sql = @"
-                SELECT Id, Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt, UpdatedAt
+                SELECT Id, Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt, UpdatedAt, StartSaleDate, EndSaleDate, IsActive
                 FROM TicketTypes
                 ORDER BY EventId, CreatedAt DESC";
             var result = await connection.QueryAsync<TicketType>(sql);

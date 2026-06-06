@@ -38,7 +38,10 @@ namespace event_ticket.Controllers.Events
                 QuantitySold = tt.QuantitySold,
                 EventId = tt.EventId,
                 CreatedAt = tt.CreatedAt,
-                UpdatedAt = tt.UpdatedAt
+                UpdatedAt = tt.UpdatedAt,
+                StartSaleDate = tt.StartSaleDate,
+                EndSaleDate = tt.EndSaleDate,
+                IsActive = tt.IsActive
             }).ToList();
 
             return Ok(ticketTypeDtos);
@@ -56,11 +59,30 @@ namespace event_ticket.Controllers.Events
                 return BadRequest(ModelState);
             }
 
-            // Kiểm tra xem sự kiện có tồn tại không
             var eventExists = await _eventRepository.GetByIdAsync(eventId);
             if (eventExists == null)
             {
                 return NotFound("Sự kiện không tồn tại.");
+            }
+
+            // Tự động cân bằng số lượng vé (Trừ số lượng của vé thường)
+            if (createDto.Quantity > 0)
+            {
+                var allTickets = await _ticketTypeRepository.GetTicketTypesByEventIdAsync(eventId);
+                var targetTicket = allTickets.FirstOrDefault(t => t.Name == "Vé thường") 
+                                ?? allTickets.OrderByDescending(t => t.Quantity).FirstOrDefault();
+
+                if (targetTicket != null)
+                {
+                    if (targetTicket.Quantity < createDto.Quantity)
+                    {
+                        return BadRequest($"Không thể tạo loại vé mới vì loại vé '{targetTicket.Name}' chỉ còn {targetTicket.Quantity} vé, không đủ để bù trừ {createDto.Quantity} vé.");
+                    }
+                    
+                    targetTicket.Quantity -= createDto.Quantity;
+                    targetTicket.UpdatedAt = DateTime.UtcNow;
+                    await _ticketTypeRepository.UpdateTicketTypeAsync(targetTicket);
+                }
             }
 
             var ticketType = new TicketType
@@ -71,7 +93,10 @@ namespace event_ticket.Controllers.Events
                 Quantity = createDto.Quantity,
                 QuantitySold = 0,
                 EventId = eventId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                StartSaleDate = createDto.StartSaleDate,
+                EndSaleDate = createDto.EndSaleDate,
+                IsActive = createDto.IsActive
             };
 
             var id = await _ticketTypeRepository.CreateTicketTypeAsync(ticketType);
@@ -87,7 +112,10 @@ namespace event_ticket.Controllers.Events
                 QuantitySold = ticketType.QuantitySold,
                 EventId = ticketType.EventId,
                 CreatedAt = ticketType.CreatedAt,
-                UpdatedAt = ticketType.UpdatedAt
+                UpdatedAt = ticketType.UpdatedAt,
+                StartSaleDate = ticketType.StartSaleDate,
+                EndSaleDate = ticketType.EndSaleDate,
+                IsActive = ticketType.IsActive
             };
 
             return CreatedAtAction(nameof(GetTicketTypeById), new { id }, ticketTypeDto);
@@ -116,7 +144,10 @@ namespace event_ticket.Controllers.Events
                 QuantitySold = ticketType.QuantitySold,
                 EventId = ticketType.EventId,
                 CreatedAt = ticketType.CreatedAt,
-                UpdatedAt = ticketType.UpdatedAt
+                UpdatedAt = ticketType.UpdatedAt,
+                StartSaleDate = ticketType.StartSaleDate,
+                EndSaleDate = ticketType.EndSaleDate,
+                IsActive = ticketType.IsActive
             };
 
             return Ok(ticketTypeDto);
@@ -151,14 +182,62 @@ namespace event_ticket.Controllers.Events
                 ticketType.Price = updateDto.Price.Value;
 
             if (updateDto.Quantity.HasValue && updateDto.Quantity > 0)
+            {
+                int oldQuantity = ticketType.Quantity;
                 ticketType.Quantity = updateDto.Quantity.Value;
+
+                if (oldQuantity != updateDto.Quantity.Value)
+                {
+                    int quantityDifference = updateDto.Quantity.Value - oldQuantity;
+
+                    var allTickets = await _ticketTypeRepository.GetTicketTypesByEventIdAsync(ticketType.EventId);
+                    var otherTicket = allTickets.FirstOrDefault(t => t.Id != ticketType.Id);
+                    
+                    if (otherTicket != null)
+                    {
+                        var newOtherQuantity = otherTicket.Quantity - quantityDifference;
+                        if (newOtherQuantity < 0)
+                        {
+                            return BadRequest($"Không thể cập nhật vì sẽ làm số lượng loại vé '{otherTicket.Name}' bị âm.");
+                        }
+
+                        otherTicket.Quantity = newOtherQuantity;
+                        otherTicket.UpdatedAt = DateTime.UtcNow;
+                        await _ticketTypeRepository.UpdateTicketTypeAsync(otherTicket);
+                    }
+                }
+            }
+
+            if (updateDto.StartSaleDate.HasValue)
+                ticketType.StartSaleDate = updateDto.StartSaleDate.Value;
+
+            if (updateDto.EndSaleDate.HasValue)
+                ticketType.EndSaleDate = updateDto.EndSaleDate.Value;
+
+            if (updateDto.IsActive.HasValue)
+                ticketType.IsActive = updateDto.IsActive.Value;
 
             ticketType.UpdatedAt = DateTime.UtcNow;
 
             var result = await _ticketTypeRepository.UpdateTicketTypeAsync(ticketType);
             if (result)
             {
-                return Ok(new { Message = "Loại vé đã được cập nhật thành công." });
+                var ticketTypeDto = new TicketTypeDto
+                {
+                    Id = ticketType.Id,
+                    Name = ticketType.Name,
+                    Description = ticketType.Description,
+                    Price = ticketType.Price,
+                    Quantity = ticketType.Quantity,
+                    QuantitySold = ticketType.QuantitySold,
+                    EventId = ticketType.EventId,
+                    CreatedAt = ticketType.CreatedAt,
+                    UpdatedAt = ticketType.UpdatedAt,
+                    StartSaleDate = ticketType.StartSaleDate,
+                    EndSaleDate = ticketType.EndSaleDate,
+                    IsActive = ticketType.IsActive
+                };
+                return Ok(ticketTypeDto);
             }
 
             return BadRequest("Không thể cập nhật loại vé.");
@@ -186,6 +265,18 @@ namespace event_ticket.Controllers.Events
             var result = await _ticketTypeRepository.DeleteTicketTypeAsync(id);
             if (result)
             {
+                // Tự động hoàn trả số lượng vé đã xóa về "Vé thường"
+                var allTickets = await _ticketTypeRepository.GetTicketTypesByEventIdAsync(ticketType.EventId);
+                var targetTicket = allTickets.FirstOrDefault(t => t.Name == "Vé thường") 
+                                ?? allTickets.OrderByDescending(t => t.Quantity).FirstOrDefault();
+
+                if (targetTicket != null)
+                {
+                    targetTicket.Quantity += ticketType.Quantity;
+                    targetTicket.UpdatedAt = DateTime.UtcNow;
+                    await _ticketTypeRepository.UpdateTicketTypeAsync(targetTicket);
+                }
+
                 return Ok(new { Message = "Loại vé đã được xóa thành công." });
             }
 

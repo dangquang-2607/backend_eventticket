@@ -169,5 +169,30 @@ namespace event_ticket.Controllers.Registrations
 
             return Ok(new { IsRegistered = isRegistered, RegistrationId = registrationId });
         }
+
+        [HttpPut("update-info/{registrationId:int}")]
+        [Authorize]
+        public async Task<IActionResult> UpdateRegistrationInfo(int registrationId, [FromBody] UpdateRegistrationInfoDto request)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim is null || !int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return Unauthorized("Không tìm thấy hoặc ID người dùng không hợp lệ.");
+            }
+
+            var success = await _registrationService.UpdateRegistrationInfoAsync(registrationId, userId, request);
+            
+            if (success)
+            {
+                return Ok(new { Message = "Cập nhật thông tin đăng ký thành công" });
+            }
+            
+            return BadRequest(new { Message = "Không thể cập nhật thông tin đăng ký hoặc bạn không có quyền." });
+        }
     }
 }

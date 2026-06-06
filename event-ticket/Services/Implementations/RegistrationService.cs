@@ -114,8 +114,8 @@ namespace event_ticket.Services.Implementations
             decimal discountAmount = 0;
             if (!string.IsNullOrWhiteSpace(request.CouponCode))
             {
-                var coupon = await _couponRepository.GetByCodeAsync(request.CouponCode.Trim());
-                if (coupon == null || !coupon.IsActive || coupon.StartDate > DateTime.UtcNow || coupon.EndDate < DateTime.UtcNow)
+                var coupon = await _couponRepository.GetByCodeAsync(request.CouponCode.Trim().ToUpper());
+                if (coupon == null || !coupon.IsActive || coupon.StartDate > DateTime.Now || coupon.EndDate < DateTime.Now)
                 {
                     return new CheckoutResponse { Success = false, Message = "Mã giảm giá không tồn tại hoặc đã hết hạn." };
                 }
@@ -220,6 +220,11 @@ namespace event_ticket.Services.Implementations
         public async Task<int?> GetRegistrationIdAsync(int userId, int eventId)
         {
             return await _registrationRepository.GetRegistrationIdAsync(userId, eventId);
+        }
+
+        public async Task<bool> UpdateRegistrationInfoAsync(int registrationId, int userId, UpdateRegistrationInfoDto dto)
+        {
+            return await _registrationRepository.UpdateRegistrationInfoAsync(registrationId, userId, dto);
         }
     }
 }

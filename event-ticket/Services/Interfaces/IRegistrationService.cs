@@ -11,5 +11,6 @@ namespace event_ticket.Services.Interfaces
         Task<string?> GetInvoiceStatusAsync(int invoiceId);
         Task<bool> IsUserRegisteredForEventAsync(int userId, int eventId);
         Task<int?> GetRegistrationIdAsync(int userId, int eventId);
+        Task<bool> UpdateRegistrationInfoAsync(int registrationId, int userId, UpdateRegistrationInfoDto dto);
     }
 }

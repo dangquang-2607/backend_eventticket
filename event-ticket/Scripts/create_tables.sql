@@ -149,6 +149,9 @@ BEGIN
         Price DECIMAL(18,2) NOT NULL,
         Quantity INT NOT NULL,
         QuantitySold INT NOT NULL DEFAULT 0,
+        StartSaleDate DATETIME NOT NULL DEFAULT GETDATE(),
+        EndSaleDate DATETIME NOT NULL DEFAULT DATEADD(month, 1, GETDATE()),
+        IsActive BIT NOT NULL DEFAULT 1,
         EventId INT NOT NULL,
         CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
         UpdatedAt DATETIME NULL,
@@ -218,3 +221,27 @@ BEGIN
     ALTER TABLE EventRegistrations ADD BirthDate DATETIME NULL;
     PRINT 'Đã thêm các cột thông tin người tham dự vào EventRegistrations.';
 END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('TicketTypes') AND name = 'StartSaleDate')
+BEGIN
+    ALTER TABLE TicketTypes ADD StartSaleDate DATETIME NOT NULL DEFAULT GETDATE();
+    PRINT 'Đã thêm cột StartSaleDate vào bảng TicketTypes.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('TicketTypes') AND name = 'EndSaleDate')
+BEGIN
+    ALTER TABLE TicketTypes ADD EndSaleDate DATETIME NOT NULL DEFAULT DATEADD(month, 1, GETDATE());
+    PRINT 'Đã thêm cột EndSaleDate vào bảng TicketTypes.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('TicketTypes') AND name = 'IsActive')
+BEGIN
+    ALTER TABLE TicketTypes ADD IsActive BIT NOT NULL DEFAULT 1;
+    PRINT 'Đã thêm cột IsActive vào bảng TicketTypes.';
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Events') AND name = 'ImageUrl')
+BEGIN
+    ALTER TABLE Events ADD ImageUrl NVARCHAR(500) NULL;
+    PRINT 'Đã thêm cột ImageUrl vào bảng Events.';
+END

@@ -4,6 +4,7 @@ using event_ticket.Repositories.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using System.IO;
 
 namespace event_ticket.Controllers.Events
 {
@@ -13,9 +14,12 @@ namespace event_ticket.Controllers.Events
     public class EventController : Controller
     {
         private readonly IEventRepository _eventRepository;
-        public EventController(IEventRepository eventRepository)
+        private readonly ITicketTypeRepository _ticketTypeRepository;
+
+        public EventController(IEventRepository eventRepository, ITicketTypeRepository ticketTypeRepository)
         {
             _eventRepository = eventRepository;
+            _ticketTypeRepository = ticketTypeRepository;
         }
         [HttpGet]
         public async Task<IActionResult> GetAll()
@@ -65,10 +69,49 @@ namespace event_ticket.Controllers.Events
                 Status = createEventDto.Status,
                 MaxAttendees = createEventDto.MaxAttendees,
                 TicketPrice = createEventDto.TicketPrice,
-                IsRegistrationOpen = createEventDto.IsRegistrationOpen
+                IsRegistrationOpen = createEventDto.IsRegistrationOpen,
+                ImageUrl = createEventDto.ImageUrl
             };
 
             var newId = await _eventRepository.CreateAsync(@event);
+
+            // Tự động sinh ra 2 loại vé theo logic:
+            // Vé thường: Số lượng 70%, Giá = TicketPrice nhập trên UI
+            // Vé VIP: Số lượng 30%, Giá = TicketPrice * 10
+            var normalQuantity = (int)Math.Ceiling(@event.MaxAttendees * 0.7);
+            var vipQuantity = @event.MaxAttendees - normalQuantity;
+
+            if (normalQuantity > 0)
+            {
+                await _ticketTypeRepository.CreateTicketTypeAsync(new TicketType
+                {
+                    Name = "Vé thường",
+                    Description = "Vé tham gia hạng thường",
+                    Price = @event.TicketPrice,
+                    Quantity = normalQuantity,
+                    QuantitySold = 0,
+                    EventId = newId,
+                    StartSaleDate = DateTime.UtcNow,
+                    EndSaleDate = @event.StartTime,
+                    IsActive = true
+                });
+            }
+
+            if (vipQuantity > 0)
+            {
+                await _ticketTypeRepository.CreateTicketTypeAsync(new TicketType
+                {
+                    Name = "Vé VIP",
+                    Description = "Vé tham gia hạng VIP với nhiều ưu đãi",
+                    Price = @event.TicketPrice * 10m,
+                    Quantity = vipQuantity,
+                    QuantitySold = 0,
+                    EventId = newId,
+                    StartSaleDate = DateTime.UtcNow,
+                    EndSaleDate = @event.StartTime,
+                    IsActive = true
+                });
+            }
 
             return CreatedAtAction(
                 nameof(GetById),
@@ -137,7 +180,35 @@ namespace event_ticket.Controllers.Events
                 existingEvent.Status = updateEventDto.Status;
 
             if (updateEventDto.MaxAttendees.HasValue)
-                existingEvent.MaxAttendees = updateEventDto.MaxAttendees.Value;
+            {
+                int oldMaxAttendees = existingEvent.MaxAttendees;
+                int newMaxAttendees = updateEventDto.MaxAttendees.Value;
+
+                if (oldMaxAttendees != newMaxAttendees)
+                {
+                    int difference = newMaxAttendees - oldMaxAttendees;
+
+                    // Tự động cộng/trừ số lượng chênh lệch vào Vé thường
+                    var allTickets = await _ticketTypeRepository.GetTicketTypesByEventIdAsync(id);
+                    var targetTicket = allTickets.FirstOrDefault(t => t.Name == "Vé thường") 
+                                    ?? allTickets.OrderByDescending(t => t.Quantity).FirstOrDefault();
+
+                    if (targetTicket != null)
+                    {
+                        var newTargetQuantity = targetTicket.Quantity + difference;
+                        if (newTargetQuantity < 0)
+                        {
+                            return BadRequest($"Không thể giảm số lượng tối đa xuống {newMaxAttendees} vì loại vé '{targetTicket.Name}' sẽ bị âm số lượng ({newTargetQuantity}).");
+                        }
+                        
+                        targetTicket.Quantity = newTargetQuantity;
+                        targetTicket.UpdatedAt = DateTime.UtcNow;
+                        await _ticketTypeRepository.UpdateTicketTypeAsync(targetTicket);
+                    }
+                }
+
+                existingEvent.MaxAttendees = newMaxAttendees;
+            }
 
             if (updateEventDto.TicketPrice.HasValue)
                 existingEvent.TicketPrice = updateEventDto.TicketPrice.Value;
@@ -145,12 +216,49 @@ namespace event_ticket.Controllers.Events
             if (updateEventDto.IsRegistrationOpen.HasValue)
                 existingEvent.IsRegistrationOpen = updateEventDto.IsRegistrationOpen.Value;
 
+            if (updateEventDto.ImageUrl != null)
+                existingEvent.ImageUrl = updateEventDto.ImageUrl;
+
             existingEvent.UpdatedAt = DateTime.UtcNow;
 
             var success = await _eventRepository.UpdateAsync(existingEvent);
 
             return success ? NoContent() : StatusCode(StatusCodes.Status500InternalServerError, "Đã xảy ra lỗi khi cập nhật sự kiện.");
         }
+
+        [Authorize(Roles = "Organizer")]
+        [HttpPost("upload-image")]
+        public async Task<IActionResult> UploadImage(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest("Không có file được chọn.");
+
+            // Validate file type
+            var allowedTypes = new[] { "image/jpeg", "image/png", "image/webp", "image/gif" };
+            if (!allowedTypes.Contains(file.ContentType.ToLower()))
+                return BadRequest("Chỉ hỗ trợ định dạng JPG, PNG, WebP, GIF.");
+
+            // Max 10MB
+            if (file.Length > 10 * 1024 * 1024)
+                return BadRequest("File ảnh không được vượt quá 10MB.");
+
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "events");
+            if (!Directory.Exists(uploadsFolder))
+                Directory.CreateDirectory(uploadsFolder);
+
+            var extension = Path.GetExtension(file.FileName).ToLower();
+            var fileName = $"{Guid.NewGuid()}{extension}";
+            var filePath = Path.Combine(uploadsFolder, fileName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            var relativeUrl = $"/uploads/events/{fileName}";
+            return Ok(new { url = relativeUrl });
+        }
+
         [Authorize(Roles = "Organizer")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)

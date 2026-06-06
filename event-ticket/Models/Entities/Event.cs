@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -46,5 +46,13 @@ namespace event_ticket.Models.Entities
         public int RegisteredCount { get; set; } = 0;
 
         public bool IsRegistrationOpen { get; set; } = true;
+
+        [StringLength(500)]
+        public string? ImageUrl { get; set; }
+
+        [NotMapped]
+        public bool CanUserRegister => IsRegistrationOpen 
+                                       && (MaxAttendees == 0 || RegisteredCount < MaxAttendees) 
+                                       && (DateTime.UtcNow < StartTime.AddDays(-1));
     }
 }

@@ -34,5 +34,13 @@ namespace event_ticket.Models.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public DateTime? UpdatedAt { get; set; }
+
+        [Required(ErrorMessage = "Ngày bắt đầu bán là bắt buộc.")]
+        public DateTime StartSaleDate { get; set; }
+
+        [Required(ErrorMessage = "Ngày kết thúc bán là bắt buộc.")]
+        public DateTime EndSaleDate { get; set; }
+
+        public bool IsActive { get; set; } = true;
     }
 }

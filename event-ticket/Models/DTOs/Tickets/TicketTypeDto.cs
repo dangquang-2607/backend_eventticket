@@ -12,5 +12,8 @@ namespace event_ticket.Models.DTOs.Tickets
         public int EventId { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
+        public DateTime StartSaleDate { get; set; }
+        public DateTime EndSaleDate { get; set; }
+        public bool IsActive { get; set; }
     }
 }

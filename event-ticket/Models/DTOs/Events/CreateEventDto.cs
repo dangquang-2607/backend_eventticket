@@ -26,5 +26,7 @@ namespace event_ticket.Models.DTOs.Events
         public decimal TicketPrice { get; set; } = 0;
 
         public bool IsRegistrationOpen { get; set; } = true;
+
+        public string? ImageUrl { get; set; }
     }
 }

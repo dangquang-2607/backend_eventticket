@@ -23,7 +23,7 @@ namespace event_ticket.Repositories.Implementations
             const string sql = @"
             SELECT
                 e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt, 
-                e.UpdatedAt, e.Status, e.MaxAttendees, e.TicketPrice, e.RegisteredCount, e.IsRegistrationOpen,
+                e.UpdatedAt, e.Status, e.MaxAttendees, e.TicketPrice, e.RegisteredCount, e.IsRegistrationOpen, e.ImageUrl,
                 u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
             FROM Events AS e
             INNER JOIN UserAccounts AS u ON e.CreatedBy = u.Id
@@ -47,10 +47,11 @@ namespace event_ticket.Repositories.Implementations
             const string sql = @"
             SELECT
                 e.Id, e.Title, e.Description, e.Location, e.StartTime, e.EndTime, e.CreatedBy, e.CreatedAt,
-                e.UpdatedAt, e.Status, e.MaxAttendees, e.TicketPrice, e.RegisteredCount, e.IsRegistrationOpen,
+                e.UpdatedAt, e.Status, e.MaxAttendees, e.TicketPrice, e.RegisteredCount, e.IsRegistrationOpen, e.ImageUrl,
                 u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
             FROM Events AS e
-            INNER JOIN UserAccounts AS u ON e.CreatedBy = u.Id";
+            INNER JOIN UserAccounts AS u ON e.CreatedBy = u.Id
+            WHERE e.Status != 'Deleted'";
 
             using var conn = Connection;
             var result = await conn.QueryAsync<Event, UserAccount, Event>(
@@ -73,7 +74,7 @@ namespace event_ticket.Repositories.Implementations
                 u.Id, u.UserName, u.Email, u.Role, u.CreatedAt
             FROM Events AS e
             INNER JOIN UserAccounts AS u ON e.CreatedBy = u.Id
-            WHERE e.CreatedBy = @UserId";
+            WHERE e.CreatedBy = @UserId AND e.Status != 'Deleted'";
 
             using var conn = Connection;
             var result = await conn.QueryAsync<Event, UserAccount, Event>(
@@ -95,8 +96,8 @@ namespace event_ticket.Repositories.Implementations
             try
             {
                 const string insertEventSql = @"
-                    INSERT INTO Events (Title, Description, Location, StartTime, EndTime, CreatedBy, CreatedAt, Status, MaxAttendees, TicketPrice, RegisteredCount, IsRegistrationOpen)
-                    VALUES (@Title, @Description, @Location, @StartTime, @EndTime, @CreatedBy, @CreatedAt, @Status, @MaxAttendees, @TicketPrice, @RegisteredCount, @IsRegistrationOpen);
+                    INSERT INTO Events (Title, Description, Location, StartTime, EndTime, CreatedBy, CreatedAt, Status, MaxAttendees, TicketPrice, RegisteredCount, IsRegistrationOpen, ImageUrl)
+                    VALUES (@Title, @Description, @Location, @StartTime, @EndTime, @CreatedBy, @CreatedAt, @Status, @MaxAttendees, @TicketPrice, @RegisteredCount, @IsRegistrationOpen, @ImageUrl);
                     SELECT CAST(SCOPE_IDENTITY() as int)";
 
                 var newId = await conn.ExecuteScalarAsync<int>(insertEventSql, new
@@ -112,31 +113,8 @@ namespace event_ticket.Repositories.Implementations
                     @event.MaxAttendees,
                     @event.TicketPrice,
                     @event.RegisteredCount,
-                    @event.IsRegistrationOpen
-                }, transaction);
-
-                // Insert default TicketTypes: Vé thường and Vé VIP
-                const string insertTicketTypesSql = @"
-                    INSERT INTO TicketTypes (Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt)
-                    VALUES (@RegularName, @RegularDesc, @RegularPrice, @Quantity, 0, @EventId, @CreatedAt);
-
-                    INSERT INTO TicketTypes (Name, Description, Price, Quantity, QuantitySold, EventId, CreatedAt)
-                    VALUES (@VipName, @VipDesc, @VipPrice, @Quantity, 0, @EventId, @CreatedAt);";
-
-                var regularPrice = @event.TicketPrice;
-                var vipPrice = Math.Round(@event.TicketPrice * 1.5m, 2);
-
-                await conn.ExecuteAsync(insertTicketTypesSql, new
-                {
-                    EventId = newId,
-                    RegularName = "Vé thường",
-                    RegularDesc = "Vé tham gia hạng thường",
-                    RegularPrice = regularPrice,
-                    VipName = "Vé VIP",
-                    VipDesc = "Vé tham gia hạng VIP với nhiều ưu đãi",
-                    VipPrice = vipPrice,
-                    Quantity = @event.MaxAttendees,
-                    CreatedAt = DateTime.UtcNow
+                    @event.IsRegistrationOpen,
+                    @event.ImageUrl
                 }, transaction);
 
                 transaction.Commit();
@@ -162,7 +140,8 @@ namespace event_ticket.Repositories.Implementations
                     MaxAttendees = @MaxAttendees,
                     TicketPrice = @TicketPrice,
                     RegisteredCount = @RegisteredCount,
-                    IsRegistrationOpen = @IsRegistrationOpen
+                    IsRegistrationOpen = @IsRegistrationOpen,
+                    ImageUrl = @ImageUrl
                 WHERE Id = @Id";
             using var conn = Connection;
             var rows = await conn.ExecuteAsync(sql, @event);
@@ -173,41 +152,17 @@ namespace event_ticket.Repositories.Implementations
             using var conn = Connection;
             conn.Open();
             using var transaction = conn.BeginTransaction();
+
             try
             {
-                // Delete associated child records safely
-                // Some tables might not exist or might fail if not checked, so we just run standard deletes.
-                // Assuming standard tables: EventRegistrations, TicketTypes, UserFavorites, Invoices
+                // Delete dependent records in correct topological order to avoid FK violations
+                await conn.ExecuteAsync("DELETE FROM UserFavorites WHERE EventId = @Id", new { Id = id }, transaction);
+                await conn.ExecuteAsync("DELETE FROM Invoices WHERE EventId = @Id", new { Id = id }, transaction);
+                await conn.ExecuteAsync("DELETE FROM EventRegistrations WHERE EventId = @Id", new { Id = id }, transaction);
+                await conn.ExecuteAsync("DELETE FROM TicketTypes WHERE EventId = @Id", new { Id = id }, transaction);
                 
-                // If RegistrationTicketDetail exists, delete referencing rows first
-                // Wait, since we are unsure if RegistrationTicketDetail table exists in the schema, 
-                // we can wrap it in an IF EXISTS check in SQL to avoid crashing.
-                const string sqlDeleteChildren = @"
-                    IF OBJECT_ID('RegistrationTicketDetails', 'U') IS NOT NULL
-                        DELETE FROM RegistrationTicketDetails WHERE RegistrationId IN (SELECT Id FROM EventRegistrations WHERE EventId = @Id);
-                    
-                    IF OBJECT_ID('RegistrationTicketDetail', 'U') IS NOT NULL
-                        DELETE FROM RegistrationTicketDetail WHERE RegistrationId IN (SELECT Id FROM EventRegistrations WHERE EventId = @Id);
-
-                    IF OBJECT_ID('EventRegistrations', 'U') IS NOT NULL
-                        DELETE FROM EventRegistrations WHERE EventId = @Id;
-
-                    IF OBJECT_ID('TicketTypes', 'U') IS NOT NULL
-                        DELETE FROM TicketTypes WHERE EventId = @Id;
-
-                    IF OBJECT_ID('UserFavorites', 'U') IS NOT NULL
-                        DELETE FROM UserFavorites WHERE EventId = @Id;
-
-                    IF OBJECT_ID('Invoices', 'U') IS NOT NULL
-                        DELETE FROM Invoices WHERE EventId = @Id;
-                        
-                    IF OBJECT_ID('Coupons', 'U') IS NOT NULL
-                        DELETE FROM Coupons WHERE EventId = @Id;
-                ";
-                await conn.ExecuteAsync(sqlDeleteChildren, new { Id = id }, transaction);
-
-                const string sql = "DELETE FROM Events WHERE Id = @Id";
-                var rows = await conn.ExecuteAsync(sql, new { Id = id }, transaction);
+                // Finally, delete the event
+                var rows = await conn.ExecuteAsync("DELETE FROM Events WHERE Id = @Id", new { Id = id }, transaction);
                 
                 transaction.Commit();
                 return rows > 0;

@@ -374,5 +374,35 @@ namespace event_ticket.Repositories.Implementations
             const string sql = "SELECT PaymentStatus FROM Invoices WHERE Id = @Id";
             return await conn.QueryFirstOrDefaultAsync<string>(sql, new { Id = invoiceId });
         }
+
+        public async Task<bool> UpdateRegistrationInfoAsync(int registrationId, int userId, UpdateRegistrationInfoDto dto)
+        {
+            using var conn = Connection;
+            var sql = @"
+                UPDATE EventRegistrations
+                SET PhoneNumber = @PhoneNumber,
+                    IdentityCard = @IdentityCard,
+                    Nationality = @Nationality,
+                    Country = @Country,
+                    City = @City,
+                    Gender = @Gender,
+                    BirthDate = @BirthDate
+                WHERE Id = @RegistrationId AND UserId = @UserId";
+
+            var affectedRows = await conn.ExecuteAsync(sql, new
+            {
+                RegistrationId = registrationId,
+                UserId = userId,
+                PhoneNumber = dto.PhoneNumber,
+                IdentityCard = dto.IdentityCard,
+                Nationality = dto.Nationality,
+                Country = dto.Country,
+                City = dto.City,
+                Gender = dto.Gender,
+                BirthDate = dto.BirthDate
+            });
+
+            return affectedRows > 0;
+        }
     }
 }
