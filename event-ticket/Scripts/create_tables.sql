@@ -175,6 +175,12 @@ BEGIN
     PRINT 'Đã thêm cột IsProtected vào bảng UserAccounts.';
 END
 
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('UserAccounts') AND name = 'LastLoginDate')
+BEGIN
+    ALTER TABLE UserAccounts ADD LastLoginDate DATETIME NULL;
+    PRINT 'Đã thêm cột LastLoginDate vào bảng UserAccounts.';
+END
+
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'UserFavorites')
 BEGIN
     CREATE TABLE UserFavorites (

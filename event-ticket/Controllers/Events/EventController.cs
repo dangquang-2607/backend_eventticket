@@ -235,7 +235,10 @@ namespace event_ticket.Controllers.Events
 
             // Validate file type
             var allowedTypes = new[] { "image/jpeg", "image/png", "image/webp", "image/gif" };
-            if (!allowedTypes.Contains(file.ContentType.ToLower()))
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+            var extension = Path.GetExtension(file.FileName).ToLower();
+
+            if (!allowedTypes.Contains(file.ContentType.ToLower()) && !allowedExtensions.Contains(extension))
                 return BadRequest("Chỉ hỗ trợ định dạng JPG, PNG, WebP, GIF.");
 
             // Max 10MB
@@ -246,7 +249,6 @@ namespace event_ticket.Controllers.Events
             if (!Directory.Exists(uploadsFolder))
                 Directory.CreateDirectory(uploadsFolder);
 
-            var extension = Path.GetExtension(file.FileName).ToLower();
             var fileName = $"{Guid.NewGuid()}{extension}";
             var filePath = Path.Combine(uploadsFolder, fileName);
 
