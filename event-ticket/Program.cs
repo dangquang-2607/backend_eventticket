@@ -15,6 +15,9 @@ builder.Services.AddControllersWithViews()
 // Register application services (Repositories, Services, Settings)
 builder.Services.AddApplicationServices(builder.Configuration);
 
+// Register Hosted Services
+builder.Services.AddHostedService<event_ticket.Services.Implementations.EventStatusUpdaterService>();
+
 // Configure Swagger
 builder.Services.AddSwaggerDocumentation();
 
